@@ -44,6 +44,7 @@ export const apiHandlers = {
   lyra: import("./lyra/api"),
   make: import("./make/api"),
   matomo: import("./matomo/api"),
+  mercadopago: import("./mercadopago/api"),
   metapixel: import("./metapixel/api"),
   mirotalk: import("./mirotalk/api"),
   "mock-payment-app": import("./mock-payment-app/api"),

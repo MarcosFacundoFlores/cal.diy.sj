@@ -2915,6 +2915,15 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@calcom/mercadopago@workspace:packages/app-store/mercadopago":
+  version: 0.0.0-use.local
+  resolution: "@calcom/mercadopago@workspace:packages/app-store/mercadopago"
+  dependencies:
+    "@calcom/lib": "npm:*"
+    "@calcom/types": "npm:*"
+  languageName: unknown
+  linkType: soft
+
 "@calcom/metapixel@workspace:packages/app-store/metapixel":
   version: 0.0.0-use.local
   resolution: "@calcom/metapixel@workspace:packages/app-store/metapixel"

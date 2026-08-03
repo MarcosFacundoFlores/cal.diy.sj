@@ -59,6 +59,7 @@ import linear_config_json from "./linear/config.json";
 import lyra_config_json from "./lyra/config.json";
 import make_config_json from "./make/config.json";
 import matomo_config_json from "./matomo/config.json";
+import mercadopago_config_json from "./mercadopago/config.json";
 import metapixel_config_json from "./metapixel/config.json";
 import millis_ai_config_json from "./millis-ai/config.json";
 import mirotalk_config_json from "./mirotalk/config.json";
@@ -171,6 +172,7 @@ export const appStoreMetadata = {
   lyra: lyra_config_json,
   make: make_config_json,
   matomo: matomo_config_json,
+  mercadopago: mercadopago_config_json,
   metapixel: metapixel_config_json,
   "millis-ai": millis_ai_config_json,
   mirotalk: mirotalk_config_json,

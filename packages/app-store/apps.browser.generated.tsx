@@ -32,6 +32,7 @@ export const EventTypeAddonMap = {
   hubspot: dynamic(() => import("./hubspot/components/EventTypeAppCardInterface")),
   insihts: dynamic(() => import("./insihts/components/EventTypeAppCardInterface")),
   matomo: dynamic(() => import("./matomo/components/EventTypeAppCardInterface")),
+  mercadopago: dynamic(() => import("./mercadopago/components/EventTypeAppCardInterface")),
   metapixel: dynamic(() => import("./metapixel/components/EventTypeAppCardInterface")),
   "mock-payment-app": dynamic(() => import("./mock-payment-app/components/EventTypeAppCardInterface")),
   paypal: dynamic(() => import("./paypal/components/EventTypeAppCardInterface")),

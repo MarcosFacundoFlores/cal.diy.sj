@@ -772,6 +772,12 @@ following
 
 [Follow these steps](./packages/app-store/pipedrive-crm/)
 
+### Obtaining MercadoPago Client ID, Secret and Public Key
+
+[Follow these steps](./packages/app-store/mercadopago/)
+
+## Workflows
+
 ### Rate Limiting with Unkey
 
 Cal.diy uses [Unkey](https://unkey.com) for rate limiting. This is an optional feature and is not required for self-hosting.
