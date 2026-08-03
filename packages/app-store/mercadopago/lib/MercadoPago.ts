@@ -1,10 +1,10 @@
+import process from "node:process";
 import { WEBAPP_URL } from "@calcom/lib/constants";
 import prisma from "@calcom/prisma";
-
 import {
-  mercadoPagoOAuthTokenSchema,
   type MercadoPagoCredentialSchema,
   type MercadoPagoUserCredentialSchema,
+  mercadoPagoOAuthTokenSchema,
 } from "./mercadoPagoCredentialSchema";
 
 class MercadoPago {
@@ -70,6 +70,7 @@ class MercadoPago {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
+        client_id: this.clientId,
         client_secret: this.clientSecret,
         test_token: process.env.NODE_ENV !== "production",
         ...(code
@@ -118,12 +119,16 @@ class MercadoPago {
         refreshToken: this.userCredentials.key.refresh_token,
       });
 
-      await prisma.credential.update({
-        where: { id: this.userCredentials.id },
-        data: {
-          key: refreshedOAuth,
-        },
-      });
+      // Credential id isn't always available to the caller (e.g. `select`-only
+      // credential lookups), so only persist the refreshed token when we have it.
+      if (this.userCredentials.id) {
+        await prisma.credential.update({
+          where: { id: this.userCredentials.id },
+          data: {
+            key: refreshedOAuth,
+          },
+        });
+      }
 
       accessToken = refreshedOAuth.access_token;
     }
@@ -488,7 +493,7 @@ type SearchedPayment = [
       offset: number;
     };
     results: MercadoPagoPayment[];
-  }
+  },
 ];
 
 /**
@@ -506,7 +511,7 @@ type MercadoPagoRefund = {
       name: string;
       id: string;
       type: string;
-    }
+    },
   ];
   date_created: string;
   unique_sequence_number: number | null;

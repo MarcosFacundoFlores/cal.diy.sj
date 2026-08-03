@@ -6,6 +6,7 @@ import dayjs from "@calcom/dayjs";
 import { sdkActionManager, useIsEmbed } from "@calcom/embed-core/embed-iframe";
 import { PayIcon } from "@calcom/features/bookings/components/event-meta/PayIcon";
 import { Price } from "@calcom/features/bookings/components/event-meta/Price";
+import type { PaymentPageProps } from "@calcom/features/ee/payments/pages/payment";
 import { APP_NAME, WEBSITE_URL } from "@calcom/lib/constants";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import useTheme from "@calcom/lib/hooks/useTheme";
@@ -16,44 +17,6 @@ import classNames from "classnames";
 import dynamic from "next/dynamic";
 import type { FC } from "react";
 import { useEffect, useState } from "react";
-
-type PaymentPageProps = {
-  payment: {
-    id: number;
-    success: boolean;
-    refunded: boolean;
-    amount: number;
-    currency: string;
-    paymentOption: string | null;
-    data: Record<string, unknown>;
-    appId?: string | null;
-  };
-  clientSecret?: string | null;
-  booking: {
-    id: number;
-    uid: string;
-    title: string;
-    startTime: string;
-    endTime: string;
-    status: string;
-    paid: boolean;
-    description?: string | null;
-    location?: string | null;
-  };
-  eventType: {
-    id: number;
-    title: string;
-    length: number;
-    price: number;
-    currency: string;
-    metadata: Record<string, unknown> | null;
-    successRedirectUrl?: string | null;
-    forwardParamsSuccessRedirect?: boolean | null;
-    recurringEvent?: unknown;
-  };
-  profile: { theme?: string | null; hideBranding?: boolean };
-  user?: { name?: string | null; username?: string | null } | null;
-};
 
 const PaypalPaymentComponent = dynamic(
   () =>

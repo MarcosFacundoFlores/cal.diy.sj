@@ -18,7 +18,7 @@ export const mercadoPagoCredentialSchema = mercadoPagoOAuthTokenSchema.extend({
 export type MercadoPagoCredentialSchema = z.infer<typeof mercadoPagoCredentialSchema>;
 
 export const mercadoPagoUserCredentialSchema = z.object({
-  id: z.number().int(),
+  id: z.number().int().optional(),
   key: mercadoPagoCredentialSchema,
 });
 

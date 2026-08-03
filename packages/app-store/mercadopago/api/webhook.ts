@@ -1,17 +1,18 @@
-import type { Prisma } from "@prisma/client";
-import type { NextApiRequest, NextApiResponse } from "next";
-import getRawBody from "raw-body";
-import * as z from "zod";
-
-import MercadoPago from "@calcom/app-store/mercadopago/lib/MercadoPago";
+import { handlePaymentSuccess } from "@calcom/app-store/_utils/payments/handlePaymentSuccess";
 import { getMercadoPagoAppKeys } from "@calcom/app-store/mercadopago/lib/getMercadoPagoAppKeys";
+import MercadoPago from "@calcom/app-store/mercadopago/lib/MercadoPago";
 import type { MercadoPagoUserCredentialSchema } from "@calcom/app-store/mercadopago/lib/mercadoPagoCredentialSchema";
 import { mercadoPagoCredentialSchema } from "@calcom/app-store/mercadopago/lib/mercadoPagoCredentialSchema";
 import { IS_PRODUCTION } from "@calcom/lib/constants";
 import { getErrorFromUnknown } from "@calcom/lib/errors";
 import { HttpError as HttpCode } from "@calcom/lib/http-error";
-import { handlePaymentSuccess } from "@calcom/lib/payment/handlePaymentSuccess";
+import { distributedTracing } from "@calcom/lib/tracing/factory";
 import prisma from "@calcom/prisma";
+import type { Prisma } from "@prisma/client";
+import type { NextApiRequest, NextApiResponse } from "next";
+import getRawBody from "raw-body";
+import * as z from "zod";
+import appConfig from "../config.json";
 
 export const config = {
   api: {
@@ -38,7 +39,6 @@ export async function handleMercadoPagoPaymentSuccess(payload: z.infer<typeof ev
     select: {
       id: true,
       bookingId: true,
-      success: true,
       data: true,
     },
   });
@@ -47,16 +47,28 @@ export async function handleMercadoPagoPaymentSuccess(payload: z.infer<typeof ev
     console.error("MercadoPago: Payment Not Found");
     throw new HttpCode({ statusCode: 204, message: "Payment not found" });
   }
-  if (!payment?.bookingId) throw new HttpCode({ statusCode: 204, message: "Payment not found" });
 
-  await handlePaymentSuccess(
-    payment.id,
-    payment.bookingId,
-    // @dev Here we are storing the `paymentId` which only available on the webhook event.
-    Object.assign({}, payment.data, {
-      paymentId: mercadoPagoPayment.id,
-    }) as unknown as Prisma.InputJsonValue
-  );
+  // The MercadoPago `paymentId` is only available on the webhook event, so we
+  // persist it into `data` here (used later by `PaymentService.refund`).
+  await prisma.payment.update({
+    where: { id: payment.id },
+    data: {
+      data: Object.assign({}, payment.data, {
+        paymentId: mercadoPagoPayment.id,
+      }) as unknown as Prisma.InputJsonValue,
+    },
+  });
+
+  const traceContext = distributedTracing.createTrace("mercadopago_webhook", {
+    meta: { paymentId: payment.id, bookingId: payment.bookingId },
+  });
+
+  return await handlePaymentSuccess({
+    paymentId: payment.id,
+    bookingId: payment.bookingId,
+    appSlug: appConfig.slug,
+    traceContext,
+  });
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {

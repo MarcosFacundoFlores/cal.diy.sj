@@ -1,20 +1,19 @@
-import type { Booking, Payment, PaymentOption, Prisma } from "@prisma/client";
-import { v4 as uuidv4 } from "uuid";
-
+import process from "node:process";
 import MercadoPago from "@calcom/app-store/mercadopago/lib/MercadoPago";
 import { mercadoPagoCredentialSchema } from "@calcom/app-store/mercadopago/lib/mercadoPagoCredentialSchema";
 import { WEBAPP_URL } from "@calcom/lib/constants";
 import { getErrorFromUnknown } from "@calcom/lib/errors";
 import prisma from "@calcom/prisma";
+import type { Booking, Payment, PaymentOption, Prisma } from "@calcom/prisma/client";
 import type { CalendarEvent } from "@calcom/types/Calendar";
 import type { IAbstractPaymentService } from "@calcom/types/PaymentService";
-
+import { v4 as uuidv4 } from "uuid";
 import { paymentOptionEnum } from "../zod";
 
-export class PaymentService implements IAbstractPaymentService {
+class MercadoPagoPaymentService implements IAbstractPaymentService {
   private mercadoPago: MercadoPago;
 
-  constructor(credentials: { id: number; key: Prisma.JsonValue }) {
+  constructor(credentials: { key: Prisma.JsonValue }) {
     const parse = mercadoPagoCredentialSchema.safeParse(credentials.key);
     if (!parse.success) {
       throw new Error("Invalid `credentials`");
@@ -24,7 +23,6 @@ export class PaymentService implements IAbstractPaymentService {
       clientId: process.env.MERCADOPAGO_CLIENT_ID || "",
       clientSecret: process.env.MERCADOPAGO_CLIENT_SECRET || "",
       userCredentials: {
-        id: credentials.id,
         key: parse.data,
       },
     });
@@ -48,9 +46,11 @@ export class PaymentService implements IAbstractPaymentService {
     _userId: Booking["userId"],
     _username: string | null,
     _bookerName: string | null,
-    bookerEmail: string,
     paymentOption: PaymentOption,
-    eventTitle?: string
+    bookerEmail: string,
+    _bookerPhoneNumber?: string | null,
+    eventTitle?: string,
+    _bookingTitle?: string
   ) {
     try {
       // Ensure that the payment service can support the passed payment option
@@ -161,8 +161,9 @@ export class PaymentService implements IAbstractPaymentService {
   async collectCard(
     _payment: Pick<Prisma.PaymentUncheckedCreateInput, "amount" | "currency">,
     _bookingId: number,
+    _paymentOption: PaymentOption,
     _bookerEmail: string,
-    _paymentOption: PaymentOption
+    _bookerPhoneNumber?: string | null
   ): Promise<Payment> {
     throw new Error("Method not implemented.");
   }
@@ -202,4 +203,13 @@ export class PaymentService implements IAbstractPaymentService {
   isSetupAlready(): boolean {
     return !!this.mercadoPago;
   }
+}
+
+/**
+ * Factory function that creates a MercadoPago Payment service instance.
+ * This is exported instead of the class to prevent internal types
+ * from leaking into the emitted .d.ts file.
+ */
+export function BuildPaymentService(credentials: { key: Prisma.JsonValue }): IAbstractPaymentService {
+  return new MercadoPagoPaymentService(credentials);
 }

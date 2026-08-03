@@ -1,5 +1,7 @@
 {
   "env": {
-    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+    "ANTHROPIC_BASE_URL": "https://api.tokenrouter.com",
+    "ANTHROPIC_AUTH_TOKEN": "sk-cesXMhrgcHnXWJK6mudqP8le5Uhj9o2SmrDg5SdQD6gj9ntw",
+    "ANTHROPIC_MODEL": "moonshotai/kimi-k3-free"
   }
 }
