@@ -8,7 +8,7 @@ import { getErrorFromUnknown } from "@calcom/lib/errors";
 import { HttpError as HttpCode } from "@calcom/lib/http-error";
 import { distributedTracing } from "@calcom/lib/tracing/factory";
 import prisma from "@calcom/prisma";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@calcom/prisma/client";
 import type { NextApiRequest, NextApiResponse } from "next";
 import getRawBody from "raw-body";
 import * as z from "zod";
@@ -30,6 +30,18 @@ export async function handleMercadoPagoPaymentSuccess(payload: z.infer<typeof ev
   if (!mercadoPagoPayment) throw new HttpCode({ statusCode: 204, message: "No payment found" });
   if (!mercadoPagoPayment.external_reference)
     throw new HttpCode({ statusCode: 204, message: "Payment without `external_reference` found" });
+
+  // MercadoPago creates a Payment record even for declined/pending attempts, so a
+  // `payment.created`/`payment.updated` event does not by itself mean the money was
+  // collected. Only "approved" should confirm the booking; other statuses (pending,
+  // in_process, rejected, cancelled, authorized) just ack the webhook and wait for a
+  // later update.
+  if (mercadoPagoPayment.status !== "approved") {
+    throw new HttpCode({
+      statusCode: 200,
+      message: `MercadoPago payment ${mercadoPagoPayment.id} has status "${mercadoPagoPayment.status}", booking not confirmed yet`,
+    });
+  }
 
   // Search the Payment from the MP payment's external_reference
   const payment = await prisma.payment.findFirst({
@@ -91,7 +103,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     console.log("parsedPayload", parsedPayload);
 
-    if (parsedPayload.type === "payment" && parsedPayload.action === "payment.created") {
+    if (
+      parsedPayload.type === "payment" &&
+      (parsedPayload.action === "payment.created" || parsedPayload.action === "payment.updated")
+    ) {
       return await handleMercadoPagoPaymentSuccess(parsedPayload);
     } else {
       throw new HttpCode({
