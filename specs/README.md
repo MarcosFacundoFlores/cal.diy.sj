@@ -80,3 +80,10 @@ Every PR must be reviewable in under 10 minutes:
 - One focused change per PR
 
 If your change is bigger, split it into multiple PRs.
+
+## Skill Triggers
+
+- **/ponytail**: Siempre activo para cualquier cambio de código.
+- **/i-have-adhd**: Activar cuando el usuario pide refactor, simplificación, o menciona "complejo", "largo", "difícil de leer".
+- **/design-taste-frontend**: Activar solo cuando se toquen archivos .tsx/.css o se pida UI/UX/estilos.
+

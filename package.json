@@ -210,7 +210,8 @@
     "brace-expansion@^2.0.1": "2.0.3",
     "brace-expansion@^2.0.2": "2.0.3",
     "typescript": "5.0.4",
-    "ts-node": "10.9.1"
+    "ts-node": "10.9.1",
+    "i18next-fs-backend": "^2.6.6"
   },
   "packageExtensions": {
     "ink@3.2.0": {
