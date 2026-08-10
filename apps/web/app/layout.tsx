@@ -39,11 +39,11 @@ export const viewport = {
   themeColor: [
     {
       media: "(prefers-color-scheme: light)",
-      color: "#f9fafb",
+      color: "#faf7f5",
     },
     {
       media: "(prefers-color-scheme: dark)",
-      color: "#1C1C1C",
+      color: "#141110",
     },
   ],
 };
@@ -56,7 +56,7 @@ export const metadata = {
       {
         rel: "icon-mask",
         url: "/safari-pinned-tab.svg",
-        color: "#000000",
+        color: "#b44e22",
       },
       {
         url: "/api/logo?type=favicon-16",
@@ -72,7 +72,7 @@ export const metadata = {
   },
   manifest: "/site.webmanifest",
   other: {
-    "application-TileColor": "#ff0000",
+    "application-TileColor": "#b44e22",
   },
   twitter: {
     site: "@calcom",
