@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import { formatToLocalizedDate } from "@calcom/lib/dayjs";
 import { getUserAvatarUrl } from "@calcom/lib/getAvatarUrl";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
@@ -12,6 +11,7 @@ import { EmailField, Form, Label, Select, TextField } from "@calcom/ui/component
 import { ImageUploader } from "@calcom/ui/components/image-uploader";
 import { TimezoneSelect } from "@calcom/web/modules/timezone/components/TimezoneSelect";
 import { noop } from "lodash";
+import { useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 
 interface User {
@@ -29,6 +29,7 @@ interface User {
   allowDynamicBooking: boolean | null;
   identityProvider: string | null;
   role: string | null;
+  plan: string | null;
   avatarUrl: string | null;
   createdDate?: string | Date;
 }
@@ -44,6 +45,7 @@ type OptionValues = {
   timeZone: string;
   weekStart: Option;
   role: Option;
+  plan: Option;
   identityProvider: Option;
 };
 
@@ -72,7 +74,10 @@ export function UserForm({
   onSubmit: (data: FormValues) => void;
   submitLabel?: string;
 }) {
-  const { t, i18n: { language } } = useLocale();
+  const {
+    t,
+    i18n: { language },
+  } = useLocale();
 
   const timeFormatOptions = [
     { value: 12, label: t("12_hour") },
@@ -95,6 +100,11 @@ export function UserForm({
   const userRoleOptions = [
     { value: "USER", label: t("user") },
     { value: "ADMIN", label: t("admin") },
+  ];
+
+  const userPlanOptions = [
+    { value: "FREE", label: t("free") },
+    { value: "PAID", label: t("paid") },
   ];
 
   const identityProviderOptions = [
@@ -134,6 +144,12 @@ export function UserForm({
         label:
           userRoleOptions.find((option) => option.value === defaultValues?.role)?.label ||
           userRoleOptions[0].label,
+      },
+      plan: {
+        value: defaultValues?.plan || userPlanOptions[0].value,
+        label:
+          userPlanOptions.find((option) => option.value === defaultValues?.plan)?.label ||
+          userPlanOptions[0].label,
       },
       identityProvider: {
         value: defaultValues?.identityProvider || identityProviderOptions[0].value,
@@ -193,6 +209,22 @@ export function UserForm({
             <Select<{ label: string; value: string }>
               value={value}
               options={userRoleOptions}
+              onChange={onChange}
+            />
+          </div>
+        )}
+      />
+      <Controller
+        name="plan"
+        control={form.control}
+        render={({ field: { onChange, value } }) => (
+          <div>
+            <Label className="text-default font-medium" htmlFor="plan">
+              {t("plan")}
+            </Label>
+            <Select<{ label: string; value: string }>
+              value={value}
+              options={userPlanOptions}
               onChange={onChange}
             />
           </div>
@@ -261,7 +293,11 @@ export function UserForm({
               <>{t("time_format")}</>
             </Label>
             <Select
-              value={timeFormatOptions.find((option) => option.value === (typeof value === "object" ? value?.value : value)) || value}
+              value={
+                timeFormatOptions.find(
+                  (option) => option.value === (typeof value === "object" ? value?.value : value)
+                ) || value
+              }
               options={timeFormatOptions}
               onChange={(event) => {
                 if (event) form.setValue("timeFormat", { ...event });
@@ -279,7 +315,11 @@ export function UserForm({
               <>{t("start_of_week")}</>
             </Label>
             <Select
-              value={weekStartOptions.find((option) => option.value === (typeof value === "object" ? value?.value : value)) || value}
+              value={
+                weekStartOptions.find(
+                  (option) => option.value === (typeof value === "object" ? value?.value : value)
+                ) || value
+              }
               options={weekStartOptions}
               onChange={(event) => {
                 if (event) form.setValue("weekStart", { ...event });

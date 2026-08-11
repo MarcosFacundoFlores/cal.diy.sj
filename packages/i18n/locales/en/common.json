@@ -785,6 +785,7 @@
   "email_or_username": "Email or username",
   "send_invite_email": "Send an invite email",
   "role": "Role",
+  "plan": "Plan",
   "edit_role": "Edit role",
   "view_role": "View role",
   "edit_team": "Edit team",

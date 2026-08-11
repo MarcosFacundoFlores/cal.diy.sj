@@ -377,6 +377,11 @@ enum UserPermissionRole {
   ADMIN
 }
 
+enum UserPlan {
+  FREE
+  PAID
+}
+
 // It holds the password of a User, separate from the User model to avoid leaking the password hash
 model UserPassword {
   hash   String
@@ -457,6 +462,7 @@ model User {
   metadata           Json?
   verified           Boolean?           @default(false)
   role               UserPermissionRole @default(USER)
+  plan               UserPlan           @default(FREE)
   apiKeys            ApiKey[]
   accounts           Account[]
   sessions           Session[]
