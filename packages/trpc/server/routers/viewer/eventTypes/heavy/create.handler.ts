@@ -1,6 +1,7 @@
 import { getDefaultLocations } from "@calcom/app-store/_utils/getDefaultLocations";
 import { DailyLocationType } from "@calcom/app-store/constants";
 import { EventTypeRepository } from "@calcom/features/eventtypes/repositories/eventTypeRepository";
+import { FREE_PLAN_EVENT_TYPES_LIMIT } from "@calcom/lib/constants";
 import type { PrismaClient } from "@calcom/prisma";
 import { Prisma } from "@calcom/prisma/client";
 import { MembershipRole, SchedulingType } from "@calcom/prisma/enums";
@@ -12,9 +13,15 @@ import type { TCreateInputSchema } from "./create.schema";
 
 class PermissionCheckService {
   constructor(_prisma?: unknown) {}
-  async checkPermission(..._args: unknown[]) { return true; }
-  async hasPermission(..._args: unknown[]) { return true; }
-  async getTeamIdsWithPermission(..._args: unknown[]): Promise<number[]> { return []; }
+  async checkPermission(..._args: unknown[]) {
+    return true;
+  }
+  async hasPermission(..._args: unknown[]) {
+    return true;
+  }
+  async getTeamIdsWithPermission(..._args: unknown[]): Promise<number[]> {
+    return [];
+  }
 }
 
 type EventTypeLocation = z.infer<typeof eventTypeLocations>[number];
@@ -56,6 +63,26 @@ export const createHandler = async ({ ctx, input }: CreateOptions) => {
   const userId = ctx.user.id;
   const isManagedEventType = schedulingType === SchedulingType.MANAGED;
   const isOrgAdmin = !!ctx.user?.organization?.isOrgAdmin;
+
+  const eventTypeRepo = new EventTypeRepository(ctx.prisma);
+
+  // FREE-plan users are capped at a small number of personal event types; team
+  // event types aren't owned by a single user, so the cap only applies here.
+  if (!teamId) {
+    const { plan } = await ctx.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { plan: true },
+    });
+    if (plan !== "PAID") {
+      const eventTypeCount = await eventTypeRepo.countByUserId({ userId });
+      if (eventTypeCount >= FREE_PLAN_EVENT_TYPES_LIMIT) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: `Free plan is limited to ${FREE_PLAN_EVENT_TYPES_LIMIT} event types. Upgrade to add more.`,
+        });
+      }
+    }
+  }
 
   const permissionService = new PermissionCheckService();
   // Check if user has organization-level eventType.create permission (equivalent to org admin for event types)
@@ -149,7 +176,6 @@ export const createHandler = async ({ ctx, input }: CreateOptions) => {
 
   const profile = ctx.user.profile;
   try {
-    const eventTypeRepo = new EventTypeRepository(ctx.prisma);
     const eventType = await eventTypeRepo.create({
       ...data,
       profileId: profile.id,

@@ -522,6 +522,14 @@ export class EventTypeRepository implements IEventTypesRepository {
     });
   }
 
+  async countByUserId({ userId }: { userId: number }) {
+    return await this.prismaClient.eventType.count({
+      where: {
+        userId,
+      },
+    });
+  }
+
   async findTitleById({ id }: { id: number }) {
     return await this.prismaClient.eventType.findUnique({
       where: {

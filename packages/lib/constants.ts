@@ -3,6 +3,8 @@
  * prepends https:// to make it valid for URL parsing.
  * This handles cases where environment variables have their protocol stripped
  */
+import process from "node:process";
+
 function ensureProtocol(url: string | undefined): string {
   if (!url) return "";
   if (url.startsWith("http://") || url.startsWith("https://")) return url;
@@ -170,6 +172,9 @@ export const IS_PREMIUM_USERNAME_ENABLED =
 
 // Max number of invites to join a team/org that can be sent at once
 export const MAX_NB_INVITES = 100;
+
+// Event types a FREE-plan user can create. PAID plan is unlimited.
+export const FREE_PLAN_EVENT_TYPES_LIMIT = 3;
 
 export const URL_PROTOCOL_REGEX = /(^\w+:|^)\/\//;
 
