@@ -758,6 +758,10 @@ export class BookingRepository implements IBookingRepository {
       select: bookingsSelect,
     });
 
+    // A PENDING booking holds its slot for two different reasons: it's waiting on the host
+    // to approve it, or it's waiting on the booker to pay. Without the price condition the
+    // payment gate is decorative - the slot stays open while the booker is off in the
+    // payment provider's checkout, so two people can pay for the same time.
     const currentBookingsAllUsersQueryThree = eventTypeId
       ? this.prismaClient.booking.findMany({
           where: {
@@ -765,8 +769,10 @@ export class BookingRepository implements IBookingRepository {
             endTime: { gte: startDate },
             eventType: {
               id: eventTypeId,
-              requiresConfirmation: true,
-              requiresConfirmationWillBlockSlot: true,
+              OR: [
+                { requiresConfirmation: true, requiresConfirmationWillBlockSlot: true },
+                { price: { gt: 0 } },
+              ],
             },
             status: {
               in: [BookingStatus.PENDING],
