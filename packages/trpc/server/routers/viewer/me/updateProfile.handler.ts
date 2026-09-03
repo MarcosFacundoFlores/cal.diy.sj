@@ -4,10 +4,11 @@ import { FeaturesRepository } from "@calcom/features/flags/features.repository";
 import { checkUsername } from "@calcom/features/profile/lib/checkUsername";
 import { ScheduleRepository } from "@calcom/features/schedules/repositories/ScheduleRepository";
 import { getTranslation } from "@calcom/i18n/server";
+import { DEFAULT_DARK_BRAND_COLOR, DEFAULT_LIGHT_BRAND_COLOR } from "@calcom/lib/constants";
 import hasKeyInMetadata from "@calcom/lib/hasKeyInMetadata";
 import { HttpError } from "@calcom/lib/http-error";
 import logger from "@calcom/lib/logger";
-import { uploadAvatar } from "@calcom/lib/server/avatar";
+import { uploadAvatar, uploadUserBrandLogo } from "@calcom/lib/server/avatar";
 import { resizeBase64Image } from "@calcom/lib/server/resizeBase64Image";
 import slugify from "@calcom/lib/slugify";
 import { validateBookerLayouts } from "@calcom/lib/validateBookerLayouts";
@@ -32,6 +33,40 @@ const getBillingProviderService = async (..._args: unknown[]) => ({
 const updateNewTeamMemberEventTypes = async (..._args: unknown[]) => {};
 
 const log = logger.getSubLogger({ prefix: ["updateProfile"] });
+
+/**
+ * Caps the stored logo's HEIGHT (resizeBase64Image passes this as the height, with the width
+ * left to jimp.AUTO so the aspect ratio survives - a wide wordmark must not be squashed).
+ * The banner renders it ~56px tall, so this is roughly 3x for retina while keeping the base64
+ * blob in the DB small.
+ */
+const BRAND_LOGO_MAX_HEIGHT_PX = 160;
+
+export const PAID_ONLY_BRANDING_ERRORS = {
+  hideBranding: "Removing branding requires a paid plan",
+  brandColors: "Custom brand colors require a paid plan",
+  brandBanner: "A custom booking page banner requires a paid plan",
+} as const;
+
+/**
+ * Which paid-plan-only branding change this update is asking for, if any.
+ *
+ * Reverting to the defaults is deliberately not gated, so a user downgraded to FREE is
+ * never stuck with a setting they can no longer turn off.
+ */
+export function getPaidOnlyBrandingChange(
+  data: Pick<Prisma.UserUpdateInput, "hideBranding" | "brandColor" | "darkBrandColor">,
+  metadata?: { brandName?: string; brandLogoUrl?: string } | null
+): keyof typeof PAID_ONLY_BRANDING_ERRORS | null {
+  if (data.hideBranding === true) return "hideBranding";
+
+  const setsNonDefaultColor =
+    (typeof data.brandColor === "string" && data.brandColor !== DEFAULT_LIGHT_BRAND_COLOR) ||
+    (typeof data.darkBrandColor === "string" && data.darkBrandColor !== DEFAULT_DARK_BRAND_COLOR);
+  if (setsNonDefaultColor) return "brandColors";
+
+  return metadata?.brandName || metadata?.brandLogoUrl ? "brandBanner" : null;
+}
 type UpdateProfileOptions = {
   ctx: {
     user: NonNullable<TrpcSessionUser>;
@@ -59,11 +94,11 @@ export const updateProfileHandler = async ({ ctx, input }: UpdateProfileOptions)
     secondaryEmails: undefined,
   };
 
-  // Removing Cal.diy branding is a paid-plan perk. Turning it back off is always allowed.
-  if (data.hideBranding === true) {
+  const paidOnlyChange = getPaidOnlyBrandingChange(data, input.metadata);
+  if (paidOnlyChange) {
     const { plan } = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { plan: true } });
     if (plan !== "PAID") {
-      throw new TRPCError({ code: "FORBIDDEN", message: "Removing branding requires a paid plan" });
+      throw new TRPCError({ code: "FORBIDDEN", message: PAID_ONLY_BRANDING_ERRORS[paidOnlyChange] });
     }
   }
 
@@ -175,6 +210,17 @@ export const updateProfileHandler = async ({ ctx, input }: UpdateProfileOptions)
       avatar: await resizeBase64Image(input.avatarUrl),
       userId: user.id,
     });
+  }
+
+  // The brand logo arrives as a base64 data URL; store it and keep only the served URL in
+  // metadata. Wider than the avatar's square crop because it's a wordmark-shaped banner logo.
+  const incomingBrandLogo = input.metadata?.brandLogoUrl;
+  if (incomingBrandLogo?.startsWith("data:image/")) {
+    const brandLogoUrl = await uploadUserBrandLogo({
+      logo: await resizeBase64Image(incomingBrandLogo, { maxSize: BRAND_LOGO_MAX_HEIGHT_PX }),
+      userId: user.id,
+    });
+    data.metadata = { ...(data.metadata as Record<string, unknown>), brandLogoUrl };
   }
 
   if (input.completedOnboarding) {

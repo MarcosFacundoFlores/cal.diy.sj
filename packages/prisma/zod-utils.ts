@@ -382,6 +382,10 @@ export const userMetadata = z
     stripeCustomerId: z.string().optional(),
     vitalSettings: vitalSettingsUpdateSchema.optional(),
     isPremium: z.boolean().optional(),
+    /** Business name shown in the booking page banner, independent of the account holder's own name. */
+    brandName: z.string().max(60).optional(),
+    /** URL of the logo shown in the booking page banner, served from the Avatar table. */
+    brandLogoUrl: z.string().optional(),
     sessionTimeout: z.number().optional(), // Minutes
     defaultConferencingApp: schemaDefaultConferencingApp.optional(),
     defaultBookerLayouts: bookerLayouts.optional(),

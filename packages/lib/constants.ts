@@ -37,11 +37,11 @@ export const WEBAPP_URL_FOR_OAUTH = IS_PRODUCTION || IS_DEV ? WEBAPP_URL : "http
 /** @deprecated use `WEBAPP_URL` */
 export const BASE_URL = WEBAPP_URL;
 export const WEBSITE_URL = ensureProtocol(process.env.NEXT_PUBLIC_WEBSITE_URL) || "https://cal.com";
-export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Cal.diy";
+export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "saturno!";
 export const SUPPORT_MAIL_ADDRESS = process.env.NEXT_PUBLIC_SUPPORT_MAIL_ADDRESS || "help@cal.com";
 export const COMPANY_NAME = process.env.NEXT_PUBLIC_COMPANY_NAME || "Cal.com, Inc.";
 export const SENDER_ID = process.env.NEXT_PUBLIC_SENDER_ID || "Cal";
-export const SENDER_NAME = process.env.NEXT_PUBLIC_SENDGRID_SENDER_NAME || "Cal.diy";
+export const SENDER_NAME = process.env.NEXT_PUBLIC_SENDGRID_SENDER_NAME || "saturno!";
 export const EMAIL_FROM_NAME = process.env.EMAIL_FROM_NAME || APP_NAME;
 
 // This is the URL from which all Cal Links and their assets are served.
@@ -174,7 +174,11 @@ export const IS_PREMIUM_USERNAME_ENABLED =
 export const MAX_NB_INVITES = 100;
 
 // Event types a FREE-plan user can create. PAID plan is unlimited.
-export const FREE_PLAN_EVENT_TYPES_LIMIT = 3;
+export const FREE_PLAN_EVENT_TYPES_LIMIT = 1;
+
+// This instance serves a single market, so the booking page never asks the visitor which
+// timezone they're in - every slot is shown in Argentina time.
+export const FIXED_BOOKING_TIMEZONE = "America/Argentina/Buenos_Aires";
 
 export const URL_PROTOCOL_REGEX = /(^\w+:|^)\/\//;
 

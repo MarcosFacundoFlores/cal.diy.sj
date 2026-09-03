@@ -30,6 +30,7 @@ import classNames from "@calcom/ui/classNames";
 import { DialogContent } from "@calcom/ui/components/dialog";
 import { UnpublishedEntity } from "@calcom/ui/components/unpublished-entity";
 import TurnstileCaptcha from "@calcom/web/modules/auth/components/Turnstile";
+import { BrandBanner } from "@calcom/web/modules/bookings/components/event-meta/BrandBanner";
 import { useSkipConfirmStep } from "@calcom/web/modules/bookings/hooks/useSkipConfirmStep";
 import { useNonEmptyScheduleDays } from "@calcom/web/modules/schedules/hooks/useNonEmptyScheduleDays";
 import { AnimatePresence, LazyMotion, m } from "framer-motion";
@@ -344,193 +345,200 @@ const BookerComponent = ({
           layout === BookerLayouts.MONTH_VIEW ? "overflow-visible" : "overflow-clip",
           `${customClassNames?.bookerWrapper}`
         )}>
-        <div
-          ref={animationScope}
-          data-testid="booker-container"
-          className={classNames(
-            ...getBookerSizeClassNames(layout, bookerState, hideEventTypeDetails),
-            `bg-default dark:bg-cal-muted grid max-w-full items-start dark:scheme-dark sm:transition-[width] sm:duration-300 sm:motion-reduce:transition-none md:flex-row`,
-            // We remove border only when the content covers entire viewport. Because in embed, it can almost never be the case that it covers entire viewport, we show the border there
-            (layout === BookerLayouts.MONTH_VIEW || isEmbed) && "border-subtle rounded-md",
-            !isEmbed && "sm:transition-[width] sm:duration-300",
-            isEmbed && layout === BookerLayouts.MONTH_VIEW && "border-booker sm:border-booker-width",
-            !isEmbed && layout === BookerLayouts.MONTH_VIEW && `border-subtle border`,
-            `${customClassNames?.bookerContainer}`
-          )}>
-          <AnimatePresence>
-            <BookerSection
-              area="header"
-              className={classNames(
-                layout === BookerLayouts.MONTH_VIEW && "fixed top-4 z-10 ltr:right-4 rtl:left-4",
-                (layout === BookerLayouts.COLUMN_VIEW || layout === BookerLayouts.WEEK_VIEW) &&
-                  "bg-default dark:bg-cal-muted sticky top-0 z-10"
-              )}>
-              {isPlatform && layout === BookerLayouts.MONTH_VIEW ? (
-                <></>
-              ) : (
-                <Header
-                  isMyLink={Boolean(username === sessionUsername)}
-                  eventSlug={eventSlug}
-                  enabledLayouts={bookerLayouts.enabledLayouts}
-                  extraDays={layout === BookerLayouts.COLUMN_VIEW ? columnViewExtraDays.current : extraDays}
-                  isMobile={isMobile}
-                  nextSlots={nextSlots}
-                  renderOverlay={() => {
-                    if (isEmbed) return null;
-                    return (
-                      <OverlayCalendar
-                        isOverlayCalendarEnabled={isOverlayCalendarEnabled}
-                        connectedCalendars={connectedCalendars}
-                        overlayBusyDates={overlayBusyDates}
-                        onToggleCalendar={onToggleCalendar}
-                        hasSession={hasSession}
-                        handleClickContinue={onClickOverlayContinue}
-                        handleSwitchStateChange={onOverlaySwitchStateChange}
-                        handleClickNoCalendar={() => {
-                          onOverlayClickNoCalendar();
-                        }}
-                      />
-                    );
-                  }}
-                />
-              )}
-            </BookerSection>
-            <StickyOnDesktop key="meta" className={classNames("relative z-10 flex [grid-area:meta]")}>
+        {/* Wrapper exists so the banner stretches to exactly the booker card's width. */}
+        <div className="flex flex-col">
+          <BrandBanner
+            brandName={event.data?.profile?.brandName}
+            brandLogoUrl={event.data?.profile?.brandLogoUrl}
+          />
+          <div
+            ref={animationScope}
+            data-testid="booker-container"
+            className={classNames(
+              ...getBookerSizeClassNames(layout, bookerState, hideEventTypeDetails),
+              `bg-default dark:bg-cal-muted grid max-w-full items-start dark:scheme-dark sm:transition-[width] sm:duration-300 sm:motion-reduce:transition-none md:flex-row`,
+              // We remove border only when the content covers entire viewport. Because in embed, it can almost never be the case that it covers entire viewport, we show the border there
+              (layout === BookerLayouts.MONTH_VIEW || isEmbed) && "border-subtle rounded-md",
+              !isEmbed && "sm:transition-[width] sm:duration-300",
+              isEmbed && layout === BookerLayouts.MONTH_VIEW && "border-booker sm:border-booker-width",
+              !isEmbed && layout === BookerLayouts.MONTH_VIEW && `border-subtle border`,
+              `${customClassNames?.bookerContainer}`
+            )}>
+            <AnimatePresence>
               <BookerSection
-                area="meta"
-                className="max-w-screen flex w-full flex-col md:w-(--booker-meta-width)">
-                {!hideEventTypeDetails && orgBannerUrl && (
-                  <img
-                    loading="eager"
-                    className="-mb-9 h-auto w-full object-contain object-top ltr:rounded-tl-md rtl:rounded-tr-md sm:h-16 sm:object-cover"
-                    alt="org banner"
-                    src={orgBannerUrl}
+                area="header"
+                className={classNames(
+                  layout === BookerLayouts.MONTH_VIEW && "fixed top-4 z-10 ltr:right-4 rtl:left-4",
+                  (layout === BookerLayouts.COLUMN_VIEW || layout === BookerLayouts.WEEK_VIEW) &&
+                    "bg-default dark:bg-cal-muted sticky top-0 z-10"
+                )}>
+                {isPlatform && layout === BookerLayouts.MONTH_VIEW ? (
+                  <></>
+                ) : (
+                  <Header
+                    isMyLink={Boolean(username === sessionUsername)}
+                    eventSlug={eventSlug}
+                    enabledLayouts={bookerLayouts.enabledLayouts}
+                    extraDays={layout === BookerLayouts.COLUMN_VIEW ? columnViewExtraDays.current : extraDays}
+                    isMobile={isMobile}
+                    nextSlots={nextSlots}
+                    renderOverlay={() => {
+                      if (isEmbed) return null;
+                      return (
+                        <OverlayCalendar
+                          isOverlayCalendarEnabled={isOverlayCalendarEnabled}
+                          connectedCalendars={connectedCalendars}
+                          overlayBusyDates={overlayBusyDates}
+                          onToggleCalendar={onToggleCalendar}
+                          hasSession={hasSession}
+                          handleClickContinue={onClickOverlayContinue}
+                          handleSwitchStateChange={onOverlaySwitchStateChange}
+                          handleClickNoCalendar={() => {
+                            onOverlayClickNoCalendar();
+                          }}
+                        />
+                      );
+                    }}
                   />
                 )}
-                {!hideEventTypeDetails && (
-                  <EventMeta
-                    selectedTimeslot={selectedTimeslot}
-                    classNames={{
-                      eventMetaContainer: customClassNames?.eventMetaCustomClassNames?.eventMetaContainer,
-                      eventMetaTitle: customClassNames?.eventMetaCustomClassNames?.eventMetaTitle,
-                      eventMetaTimezoneSelect:
-                        customClassNames?.eventMetaCustomClassNames?.eventMetaTimezoneSelect,
-                    }}
-                    event={event.data}
-                    isPending={event.isPending}
-                    isPlatform={isPlatform}
-                    isPrivateLink={!!hashedLink}
-                    locale={userLocale}
-                    timeZones={timeZones}
-                    roundRobinHideOrgAndTeam={roundRobinHideOrgAndTeam}
-                    hideOrgTeamAvatar={hideOrgTeamAvatar}
-                    hideEventTypeDetails={hideEventTypeDetails}>
-                    {eventMetaChildren}
-                  </EventMeta>
-                )}
-                {layout !== BookerLayouts.MONTH_VIEW &&
-                  !(layout === "mobile" && bookerState === "booking") && (
-                    <div className="mt-auto px-5 py-3">
-                      <DatePicker
-                        classNames={customClassNames?.datePickerCustomClassNames}
-                        event={event}
-                        slots={schedule?.data?.slots}
-                        isLoading={schedule.isPending}
-                        scrollToTimeSlots={scrollToTimeSlots}
-                        showNoAvailabilityDialog={showNoAvailabilityDialog}
-                        onDateChange={() => {
-                          if (slotsViewOnSmallScreen) {
-                            setIsSlotSelectionModalVisible(true);
-                          }
-                        }}
-                      />
-                    </div>
-                  )}
               </BookerSection>
-            </StickyOnDesktop>
+              <StickyOnDesktop key="meta" className={classNames("relative z-10 flex [grid-area:meta]")}>
+                <BookerSection
+                  area="meta"
+                  className="max-w-screen flex w-full flex-col md:w-(--booker-meta-width)">
+                  {!hideEventTypeDetails && orgBannerUrl && (
+                    <img
+                      loading="eager"
+                      className="-mb-9 h-auto w-full object-contain object-top ltr:rounded-tl-md rtl:rounded-tr-md sm:h-16 sm:object-cover"
+                      alt="org banner"
+                      src={orgBannerUrl}
+                    />
+                  )}
+                  {!hideEventTypeDetails && (
+                    <EventMeta
+                      selectedTimeslot={selectedTimeslot}
+                      classNames={{
+                        eventMetaContainer: customClassNames?.eventMetaCustomClassNames?.eventMetaContainer,
+                        eventMetaTitle: customClassNames?.eventMetaCustomClassNames?.eventMetaTitle,
+                        eventMetaTimezoneSelect:
+                          customClassNames?.eventMetaCustomClassNames?.eventMetaTimezoneSelect,
+                      }}
+                      event={event.data}
+                      isPending={event.isPending}
+                      isPlatform={isPlatform}
+                      isPrivateLink={!!hashedLink}
+                      locale={userLocale}
+                      timeZones={timeZones}
+                      roundRobinHideOrgAndTeam={roundRobinHideOrgAndTeam}
+                      hideOrgTeamAvatar={hideOrgTeamAvatar}
+                      hideEventTypeDetails={hideEventTypeDetails}>
+                      {eventMetaChildren}
+                    </EventMeta>
+                  )}
+                  {layout !== BookerLayouts.MONTH_VIEW &&
+                    !(layout === "mobile" && bookerState === "booking") && (
+                      <div className="mt-auto px-5 py-3">
+                        <DatePicker
+                          classNames={customClassNames?.datePickerCustomClassNames}
+                          event={event}
+                          slots={schedule?.data?.slots}
+                          isLoading={schedule.isPending}
+                          scrollToTimeSlots={scrollToTimeSlots}
+                          showNoAvailabilityDialog={showNoAvailabilityDialog}
+                          onDateChange={() => {
+                            if (slotsViewOnSmallScreen) {
+                              setIsSlotSelectionModalVisible(true);
+                            }
+                          }}
+                        />
+                      </div>
+                    )}
+                </BookerSection>
+              </StickyOnDesktop>
 
-            <BookerSection
-              key="book-event-form"
-              area="main"
-              className="sticky top-0 -ml-px h-full p-6 md:w-(--booker-main-width) md:border-l"
-              {...fadeInLeft}
-              visible={bookerState === "booking" && !shouldShowFormInDialog}>
-              {EventBooker}
-            </BookerSection>
+              <BookerSection
+                key="book-event-form"
+                area="main"
+                className="sticky top-0 -ml-px h-full p-6 md:w-(--booker-main-width) md:border-l"
+                {...fadeInLeft}
+                visible={bookerState === "booking" && !shouldShowFormInDialog}>
+                {EventBooker}
+              </BookerSection>
 
-            <BookerSection
-              key="datepicker"
-              area="main"
-              visible={bookerState !== "booking" && layout === BookerLayouts.MONTH_VIEW}
-              {...fadeInLeft}
-              initial="visible"
-              className={classNames(
-                "md:border-subtle -ml-px h-full shrink px-5 py-3  lg:w-(--booker-main-width)",
-                hideEventTypeDetails ? "" : "md:border-l"
-              )}>
-              <DatePicker
-                classNames={customClassNames?.datePickerCustomClassNames}
-                event={event}
-                slots={schedule?.data?.slots}
-                isLoading={schedule.isPending}
-                scrollToTimeSlots={scrollToTimeSlots}
-                showNoAvailabilityDialog={showNoAvailabilityDialog}
-              />
-            </BookerSection>
+              <BookerSection
+                key="datepicker"
+                area="main"
+                visible={bookerState !== "booking" && layout === BookerLayouts.MONTH_VIEW}
+                {...fadeInLeft}
+                initial="visible"
+                className={classNames(
+                  "md:border-subtle -ml-px h-full shrink px-5 py-3  lg:w-(--booker-main-width)",
+                  hideEventTypeDetails ? "" : "md:border-l"
+                )}>
+                <DatePicker
+                  classNames={customClassNames?.datePickerCustomClassNames}
+                  event={event}
+                  slots={schedule?.data?.slots}
+                  isLoading={schedule.isPending}
+                  scrollToTimeSlots={scrollToTimeSlots}
+                  showNoAvailabilityDialog={showNoAvailabilityDialog}
+                />
+              </BookerSection>
 
-            <BookerSection
-              key="enable-calendar"
-              area="main"
-              visible={layout === BookerLayouts.WEEK_VIEW}
-              className="border-subtle sticky top-0 -ml-px h-full md:border-l"
-              {...fadeInLeft}>
-              <LargeCalendar
-                extraDays={extraDays}
-                schedule={schedule.data}
-                isLoading={schedule.isPending}
-                event={event}
-              />
-            </BookerSection>
+              <BookerSection
+                key="enable-calendar"
+                area="main"
+                visible={layout === BookerLayouts.WEEK_VIEW}
+                className="border-subtle sticky top-0 -ml-px h-full md:border-l"
+                {...fadeInLeft}>
+                <LargeCalendar
+                  extraDays={extraDays}
+                  schedule={schedule.data}
+                  isLoading={schedule.isPending}
+                  event={event}
+                />
+              </BookerSection>
 
-            <BookerSection
-              key="timeslots"
-              area={{ default: "main", month_view: "timeslots" }}
-              visible={
-                !(slotsViewOnSmallScreen && isMobile) &&
-                ((layout !== BookerLayouts.WEEK_VIEW && bookerState === "selecting_time") ||
-                  layout === BookerLayouts.COLUMN_VIEW)
-              }
-              className={classNames(
-                "border-subtle rtl:border-default flex h-full w-full flex-col overflow-x-auto px-5 py-3 pb-0 rtl:border-r ltr:md:border-l",
-                layout === BookerLayouts.MONTH_VIEW &&
-                  "h-full overflow-hidden md:w-(--booker-timeslots-width)",
-                layout !== BookerLayouts.MONTH_VIEW && "sticky top-0"
-              )}
-              ref={timeslotsRef}
-              {...fadeInLeft}>
-              <AvailableTimeSlots
-                onAvailableTimeSlotSelect={onAvailableTimeSlotSelect}
-                customClassNames={customClassNames?.availableTimeSlotsCustomClassNames}
-                extraDays={extraDays}
-                limitHeight={layout === BookerLayouts.MONTH_VIEW}
-                schedule={schedule}
-                isLoading={schedule.isPending}
-                seatsPerTimeSlot={event.data?.seatsPerTimeSlot}
-                unavailableTimeSlots={unavailableTimeSlots}
-                showAvailableSeatsCount={event.data?.seatsShowAvailabilityCount}
-                event={event}
-                loadingStates={loadingStates}
-                renderConfirmNotVerifyEmailButtonCond={renderConfirmNotVerifyEmailButtonCond}
-                isVerificationCodeSending={isVerificationCodeSending}
-                onSubmit={onSubmit}
-                skipConfirmStep={skipConfirmStep}
-                shouldRenderCaptcha={shouldRenderCaptcha}
-                watchedCfToken={watchedCfToken}
-                confirmButtonDisabled={confirmButtonDisabled}
-                confirmStepClassNames={customClassNames?.confirmStep}
-              />
-            </BookerSection>
-          </AnimatePresence>
+              <BookerSection
+                key="timeslots"
+                area={{ default: "main", month_view: "timeslots" }}
+                visible={
+                  !(slotsViewOnSmallScreen && isMobile) &&
+                  ((layout !== BookerLayouts.WEEK_VIEW && bookerState === "selecting_time") ||
+                    layout === BookerLayouts.COLUMN_VIEW)
+                }
+                className={classNames(
+                  "border-subtle rtl:border-default flex h-full w-full flex-col overflow-x-auto px-5 py-3 pb-0 rtl:border-r ltr:md:border-l",
+                  layout === BookerLayouts.MONTH_VIEW &&
+                    "h-full overflow-hidden md:w-(--booker-timeslots-width)",
+                  layout !== BookerLayouts.MONTH_VIEW && "sticky top-0"
+                )}
+                ref={timeslotsRef}
+                {...fadeInLeft}>
+                <AvailableTimeSlots
+                  onAvailableTimeSlotSelect={onAvailableTimeSlotSelect}
+                  customClassNames={customClassNames?.availableTimeSlotsCustomClassNames}
+                  extraDays={extraDays}
+                  limitHeight={layout === BookerLayouts.MONTH_VIEW}
+                  schedule={schedule}
+                  isLoading={schedule.isPending}
+                  seatsPerTimeSlot={event.data?.seatsPerTimeSlot}
+                  unavailableTimeSlots={unavailableTimeSlots}
+                  showAvailableSeatsCount={event.data?.seatsShowAvailabilityCount}
+                  event={event}
+                  loadingStates={loadingStates}
+                  renderConfirmNotVerifyEmailButtonCond={renderConfirmNotVerifyEmailButtonCond}
+                  isVerificationCodeSending={isVerificationCodeSending}
+                  onSubmit={onSubmit}
+                  skipConfirmStep={skipConfirmStep}
+                  shouldRenderCaptcha={shouldRenderCaptcha}
+                  watchedCfToken={watchedCfToken}
+                  confirmButtonDisabled={confirmButtonDisabled}
+                  confirmStepClassNames={customClassNames?.confirmStep}
+                />
+              </BookerSection>
+            </AnimatePresence>
+          </div>
         </div>
         <HavingTroubleFindingTime
           visible={bookerState !== "booking" && layout === BookerLayouts.MONTH_VIEW && !isMobile}

@@ -58,6 +58,17 @@ type UpdateOptions = {
 export type UpdateEventTypeReturn = Awaited<ReturnType<typeof updateHandler>>;
 
 export const updateHandler = async ({ ctx, input }: UpdateOptions) => {
+  // Paid-plan gates below are enforced here rather than only in the UI, because a disabled
+  // control is trivially bypassed by calling this mutation directly. Memoized so enabling
+  // several paid features at once still costs one query.
+  let cachedPlan: string | undefined;
+  const requirePaidPlan = async (message: string) => {
+    cachedPlan ??= (
+      await ctx.prisma.user.findUniqueOrThrow({ where: { id: ctx.user.id }, select: { plan: true } })
+    ).plan;
+    if (cachedPlan !== "PAID") throw new TRPCError({ code: "FORBIDDEN", message });
+  };
+
   const {
     schedule,
     instantMeetingSchedule,
@@ -242,6 +253,7 @@ export const updateHandler = async ({ ctx, input }: UpdateOptions) => {
   }
 
   if (recurringEvent) {
+    await requirePaidPlan("Recurring events require a paid plan");
     data.recurringEvent = {
       dstart: recurringEvent.dtstart as unknown as Prisma.InputJsonObject,
       interval: recurringEvent.interval,
@@ -603,6 +615,7 @@ export const updateHandler = async ({ ctx, input }: UpdateOptions) => {
       | undefined;
     // There should only be one enabled payment app in the metadata
     if (app?.enabled && app.price && app.currency) {
+      await requirePaidPlan("Charging for bookings requires a paid plan");
       data.price = app.price;
       data.currency = app.currency;
       break;

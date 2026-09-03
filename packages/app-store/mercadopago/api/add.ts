@@ -1,7 +1,7 @@
-import type { NextApiRequest, NextApiResponse } from "next";
-
-import MercadoPago from "@calcom/app-store/mercadopago/lib/MercadoPago";
 import { getMercadoPagoAppKeys } from "@calcom/app-store/mercadopago/lib/getMercadoPagoAppKeys";
+import { isFreePlan, PAID_PLAN_REQUIRED } from "@calcom/app-store/mercadopago/lib/isFreePlan";
+import MercadoPago from "@calcom/app-store/mercadopago/lib/MercadoPago";
+import type { NextApiRequest, NextApiResponse } from "next";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!req.session?.user?.id) {
@@ -9,6 +9,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   if (req.method === "GET") {
+    if (await isFreePlan(req.session.user.id)) {
+      return res.status(403).json({ message: PAID_PLAN_REQUIRED });
+    }
+
     const { client_id, client_secret } = await getMercadoPagoAppKeys();
 
     const mercadoPagoClient = new MercadoPago({ clientId: client_id, clientSecret: client_secret });
