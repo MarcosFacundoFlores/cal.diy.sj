@@ -43,9 +43,9 @@ const log = logger.getSubLogger({ prefix: ["updateProfile"] });
 const BRAND_LOGO_MAX_HEIGHT_PX = 160;
 
 export const PAID_ONLY_BRANDING_ERRORS = {
-  hideBranding: "Removing branding requires a paid plan",
-  brandColors: "Custom brand colors require a paid plan",
-  brandBanner: "A custom booking page banner requires a paid plan",
+  hideBranding: "Quitar la marca es una función premium.",
+  brandColors: "Los colores de marca propios son una función premium.",
+  brandBanner: "El banner de la página de reservas es una función premium.",
 } as const;
 
 /**

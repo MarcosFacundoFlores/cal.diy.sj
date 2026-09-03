@@ -78,7 +78,7 @@ export const createHandler = async ({ ctx, input }: CreateOptions) => {
       if (eventTypeCount >= FREE_PLAN_EVENT_TYPES_LIMIT) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: `Free plan is limited to ${FREE_PLAN_EVENT_TYPES_LIMIT} event types. Upgrade to add more.`,
+          message: `El plan gratuito permite solo ${FREE_PLAN_EVENT_TYPES_LIMIT} tipo(s) de evento. Pasate a Premium para crear más.`,
         });
       }
     }
