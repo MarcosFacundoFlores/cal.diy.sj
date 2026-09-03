@@ -57,7 +57,7 @@ const getNavigationItems = (): NavigationItemType[] => [
     ],
   },
   {
-    name: "premium",
+    name: "premium_page_title",
     href: "/premium",
     icon: "sparkles",
     moreOnMobile: true,

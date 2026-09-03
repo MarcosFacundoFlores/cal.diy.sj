@@ -1943,7 +1943,7 @@
   "follow_system_preferences": "Follow system preferences",
   "invalid_image_file": "That file is not a valid image",
   "image_too_large": "That image is too large (max 4MB)",
-  "premium": "Premium",
+  "premium_page_title": "Premium",
   "premium_description": "Everything you unlock by upgrading your account.",
   "premium_benefit_event_types_title": "Unlimited event types",
   "premium_benefit_event_types_body": "The free plan is limited to {{count}}. Create as many kinds of meeting as you need.",

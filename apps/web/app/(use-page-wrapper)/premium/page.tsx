@@ -7,7 +7,7 @@ const PREMIUM_CONTACT_EMAIL = "facuflores1310@gmail.com";
 
 export const generateMetadata = async () =>
   await _generateMetadata(
-    (t) => t("premium"),
+    (t) => t("premium_page_title"),
     (t) => t("premium_description"),
     undefined,
     undefined,
@@ -28,7 +28,7 @@ export default async function PremiumPage() {
   const subject = encodeURIComponent(t("premium_email_subject", { appName: APP_NAME }));
 
   return (
-    <Shell heading={t("premium")} subtitle={t("premium_description")}>
+    <Shell heading={t("premium_page_title")} subtitle={t("premium_description")}>
       <div className="border-subtle bg-default rounded-lg border">
         <ul className="divide-subtle divide-y">
           {BENEFIT_KEYS.map((key) => (

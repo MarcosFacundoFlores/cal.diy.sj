@@ -1917,7 +1917,7 @@
   "follow_system_preferences": "Siga las preferencias del sistema",
   "invalid_image_file": "Ese archivo no es una imagen válida",
   "image_too_large": "Esa imagen es demasiado grande (máx. 4MB)",
-  "premium": "Premium",
+  "premium_page_title": "Premium",
   "premium_description": "Todo lo que desbloqueás al mejorar tu cuenta.",
   "premium_benefit_event_types_title": "Tipos de evento ilimitados",
   "premium_benefit_event_types_body": "El plan gratuito permite solo {{count}}. Creá todos los tipos de reunión que necesites.",
