@@ -105,6 +105,7 @@ import { loadAndValidateUsers } from "../handleNewBooking/loadAndValidateUsers";
 import type { BookingType } from "../handleNewBooking/originalRescheduledBookingUtils";
 import { getOriginalRescheduledBooking } from "../handleNewBooking/originalRescheduledBookingUtils";
 import { scheduleNoShowTriggers } from "../handleNewBooking/scheduleNoShowTriggers";
+import { scheduleBookingReminders } from "@calcom/features/tasker/tasks/sendBookingReminder";
 import type { IEventTypePaymentCredentialType, Invitee, IsFixedAwareUser } from "../handleNewBooking/types";
 import { validateBookingTimeIsNotOutOfBounds } from "../handleNewBooking/validateBookingTimeIsNotOutOfBounds";
 import { validateEventLength } from "../handleNewBooking/validateEventLength";
@@ -2507,6 +2508,7 @@ async function handler(
         orgId: null,
         isDryRun,
       });
+      if (!isDryRun && !noEmail) await scheduleBookingReminders(booking);
     }
   } catch (error) {
     tracingLogger.error("Error while scheduling no show triggers", JSON.stringify({ error }));

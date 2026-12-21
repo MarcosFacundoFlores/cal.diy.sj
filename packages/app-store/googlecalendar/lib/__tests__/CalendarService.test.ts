@@ -513,7 +513,17 @@ describe("createEvent", () => {
           "iCalUID": "test-ical-uid@google.com",
           "location": "Test Location",
           "reminders": {
-            "useDefault": true,
+            "overrides": [
+              {
+                "method": "popup",
+                "minutes": 1440,
+              },
+              {
+                "method": "popup",
+                "minutes": 60,
+              },
+            ],
+            "useDefault": false,
           },
           "start": {
             "dateTime": "2024-06-15T10:00:00Z",
@@ -725,9 +735,12 @@ describe("createEvent", () => {
 
     const insertCall = eventsInsertMock.mock.calls[0][0];
 
-    // When no custom reminder is configured, should use Google Calendar's default
     expect(insertCall.requestBody.reminders).toEqual({
-      useDefault: true,
+      useDefault: false,
+      overrides: [
+        { method: "popup", minutes: 1440 },
+        { method: "popup", minutes: 60 },
+      ],
     });
 
     log.info("createEvent with default reminders test passed");
