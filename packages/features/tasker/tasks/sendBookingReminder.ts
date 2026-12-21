@@ -56,5 +56,5 @@ export async function sendBookingReminder(payload: string): Promise<void> {
   const videoCallUrl = bookingMetadataSchema.safeParse(booking.metadata).data?.videoCallUrl;
   if (videoCallUrl) evt.location = videoCallUrl;
 
-  await sendAttendeeReminderEmails(evt, eventType.metadata);
+  await sendAttendeeReminderEmails(evt, eventType.metadata, booking.paid);
 }

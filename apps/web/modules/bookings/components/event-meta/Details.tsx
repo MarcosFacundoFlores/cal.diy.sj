@@ -186,6 +186,7 @@ export const EventDetails = ({ event, blocks = defaultEventDetailsBlocks }: Even
                     currency={event.currency}
                   />
                 }>
+                {t("deposit")}:{" "}
                 <Price
                   price={paymentAppData.price}
                   currency={event.currency}

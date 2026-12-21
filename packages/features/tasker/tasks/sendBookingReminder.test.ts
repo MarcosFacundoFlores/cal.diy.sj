@@ -34,7 +34,7 @@ describe("booking reminders", () => {
     expect(create).toHaveBeenCalledOnce();
   });
 
-  const run = (booking: { status: string; startTime: Date }, startTime = booking.startTime) => {
+  const run = (booking: { status: string; startTime: Date; paid?: boolean }, startTime = booking.startTime) => {
     getBooking.mockResolvedValue({ booking: { ...booking, metadata: {} }, evt: {}, eventType: {} });
     return sendBookingReminder(JSON.stringify({ bookingId: 1, startTime: startTime.toISOString() }));
   };
@@ -43,6 +43,12 @@ describe("booking reminders", () => {
     await run({ status: "ACCEPTED", startTime: new Date(NOW + HOUR) });
 
     expect(sendAttendeeReminderEmails).toHaveBeenCalledOnce();
+  });
+
+  it("repeats the seña rules to a booker who paid one", async () => {
+    await run({ status: "ACCEPTED", startTime: new Date(NOW + HOUR), paid: true });
+
+    expect(sendAttendeeReminderEmails.mock.calls[0][2]).toBe(true);
   });
 
   it("stays quiet for a cancelled booking", async () => {
