@@ -1,8 +1,17 @@
 services:
   calcom:
-    # The base file names the upstream cal.diy image, which has none of saturno's changes
-    # (plans, MercadoPago, branding). Always build this checkout instead of pulling it.
-    pull_policy: build
+    # Built by .github/workflows/saturno-image.yml: the VPS doesn't have the RAM to build it. Never the
+    # base file's upstream cal.diy image, which has none of saturno's changes (plans, MercadoPago, branding).
+    image: ghcr.io/marcosfacundoflores/saturno:latest
+    pull_policy: always
+    # Docker-published ports skip the host firewall, so only Caddy faces the internet. Loopback
+    # stays open for cron-tasks.sh.
+    ports: !override
+      - "127.0.0.1:3000:3000"
+
+  # Unauthenticated Redis must never be reachable from outside; the app talks to it over the network.
+  redis:
+    ports: !reset []
 
   # Off unless asked for with --profile: the API defaults to port 80, which Caddy needs, and
   # nothing here calls it. Studio is an unauthenticated window into the whole database.
