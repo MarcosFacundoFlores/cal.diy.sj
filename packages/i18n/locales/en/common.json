@@ -1961,6 +1961,8 @@
   "premium_contact_body": "Write to us and we activate your account.",
   "premium_contact_cta": "Contact us",
   "premium_email_subject": "I want to upgrade to {{appName}} Premium",
+  "deposit": "Deposit",
+  "mercadopago_deposit_description": "Ask for a deposit through MercadoPago to confirm the booking. If it isn't paid within 30 minutes, the slot is released.",
   "booking_page_banner": "Booking page banner",
   "booking_page_banner_description": "Show your own logo and business name at the top of your booking page instead of ours.",
   "brand_name": "Business name",

@@ -1935,6 +1935,8 @@
   "premium_contact_body": "Escribinos y activamos tu cuenta.",
   "premium_contact_cta": "Contactanos",
   "premium_email_subject": "Quiero pasarme a {{appName}} Premium",
+  "deposit": "Seña",
+  "mercadopago_deposit_description": "Pedí una seña por MercadoPago para confirmar el turno. Si no se paga en 30 minutos, el turno se libera.",
   "booking_page_banner": "Banner de la página de reservas",
   "booking_page_banner_description": "Mostrá tu propio logo y el nombre de tu empresa arriba de tu página de reservas, en lugar del nuestro.",
   "brand_name": "Nombre de la empresa",
