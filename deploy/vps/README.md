@@ -9,7 +9,7 @@ Runbook for putting saturno on a free Oracle Cloud ARM instance with Docker, Cad
    - **Shape**: `VM.Standard.A1.Flex` (Ampere ARM, Always Free) — 2-4 OCPU / up to 24GB RAM, all free.
    - **Image**: Ubuntu 22.04 (aarch64).
    - **SSH key**: generate one locally (`ssh-keygen -t ed25519`) and paste the public key in, or let Oracle generate one for you and download it.
-3. If you get "Out of host capacity": retry (a different time of day, or a different Availability Domain in the same region) — this is a well-known Always Free ARM limitation, not something wrong with your setup. If it keeps failing, `VM.Standard.E2.1.Micro` (AMD, 1GB RAM, also Always Free) is a fallback — use the non-`-arm` image tag in that case, everything else below is identical.
+3. If you get "Out of host capacity": retry (a different time of day, or a different Availability Domain in the same region) — this is a well-known Always Free ARM limitation, not something wrong with your setup. If it keeps failing, `VM.Standard.E2.1.Micro` (AMD, 1GB RAM, also Always Free) exists, but it can't build the image (the Next.js build needs several GB of RAM), so keep retrying for the ARM shape.
 4. Once running, note the **public IP**.
 
 ## 2. Open the firewall (two layers — both are required)
@@ -64,29 +64,21 @@ Edit `.env`:
 - MercadoPago: in the MercadoPago developer panel, set the webhook to `https://sanjuanweb.us.kg/api/integrations/mercadopago/webhook` (event: "Pagos") and the redirect URL to `https://sanjuanweb.us.kg/api/integrations/mercadopago/callback`. `NODE_ENV=production` is already baked into the Docker image (`Dockerfile:58,88`), so MercadoPago will use live credentials automatically — no extra flag needed.
 - Real SMTP creds (`EMAIL_SERVER_HOST` etc.) so booking confirmation emails actually go out.
 
-## 6. Use an ARM-tagged image
-
-The base `docker-compose.yml` pulls the default (x86) tag. On the `VM.Standard.A1.Flex` shape, override it:
+## 6. Build and start the stack
 
 ```bash
-sed -i 's|image: calcom.docker.scarf.sh/calcom/cal.diy|image: calcom.docker.scarf.sh/calcom/cal.diy:latest-arm|' docker-compose.yml
+docker compose -f docker-compose.yml -f deploy/vps/docker-compose.override.yml up -d --build
 ```
 
-(Skip this if you ended up on the AMD fallback shape.)
+The override builds the web app from this checkout, natively for the box's CPU. Never pull the upstream `calcom/cal.diy` image: it has none of saturno's changes. The first build takes a while.
 
-## 7. Start the stack
-
-```bash
-docker compose -f docker-compose.yml -f deploy/vps/docker-compose.override.yml up -d
-```
-
-This brings up Postgres, Redis, the web app, the API, and Caddy in front on 80/443. Caddy fetches a Let's Encrypt cert for `sanjuanweb.us.kg` automatically on first request — no manual TLS setup. Check logs if it doesn't come up clean:
+This brings up Postgres, Redis, the web app and Caddy in front on 80/443. The API v2 and Prisma Studio stay off; add `--profile api` or `--profile studio` if you ever need them. Caddy fetches a Let's Encrypt cert for `sanjuanweb.us.kg` automatically on first request — no manual TLS setup. Check logs if it doesn't come up clean:
 
 ```bash
 docker compose logs -f caddy
 ```
 
-## 8. Cron
+## 7. Cron
 
 Docker Compose doesn't schedule anything by itself — wire up the host crontab to call the app's cron endpoints (this mirrors the schedule in `apps/web/vercel.json`, minus two entries that don't correspond to real routes in this fork):
 
@@ -104,15 +96,15 @@ crontab -e
 
 (Adjust the path if you cloned the repo somewhere other than `/home/ubuntu/saturno`.)
 
-## 9. Verify
+## 8. Verify
 
 - `https://sanjuanweb.us.kg` loads over HTTPS with a valid cert.
 - Sign in with Google works end to end.
 - A test MercadoPago payment goes through with live (not test) credentials.
-- `docker compose ps` shows all 5 services healthy.
+- `docker compose ps` shows all 4 services healthy.
 
 ## What's intentionally skipped
 
 - No automated backups for the `database-data` volume — for 1-2 test users, a periodic `pg_dump` cron entry is enough; add a managed/off-box backup before this has real users' data you can't lose.
 - No monitoring/alerting — fine to skip until this is more than a personal test instance.
-- No zero-downtime deploys — `docker compose pull && docker compose up -d` briefly drops connections on update, acceptable at this scale.
+- No zero-downtime deploys — updating is `git pull` and the same `up -d --build` as above, which briefly drops connections, acceptable at this scale.

@@ -1,4 +1,16 @@
 services:
+  calcom:
+    # The base file names the upstream cal.diy image, which has none of saturno's changes
+    # (plans, MercadoPago, branding). Always build this checkout instead of pulling it.
+    pull_policy: build
+
+  # Off unless asked for with --profile: the API defaults to port 80, which Caddy needs, and
+  # nothing here calls it. Studio is an unauthenticated window into the whole database.
+  calcom-api:
+    profiles: [api]
+  studio:
+    profiles: [studio]
+
   caddy:
     image: caddy:2-alpine
     container_name: caddy
