@@ -21,6 +21,7 @@ type TaskPayloads = {
   sendAwaitingPaymentEmail: z.infer<
     typeof import("./tasks/sendAwaitingPaymentEmail").sendAwaitingPaymentEmailPayloadSchema
   >;
+  expireUnpaidBooking: z.infer<typeof import("./tasks/expireUnpaidBooking").expireUnpaidBookingPayloadSchema>;
   sendBookingReminder: z.infer<
     typeof import("./tasks/sendBookingReminder").sendBookingReminderPayloadSchema
   >;

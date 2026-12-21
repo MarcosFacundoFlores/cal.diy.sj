@@ -176,6 +176,10 @@ export const MAX_NB_INVITES = 100;
 // Event types a FREE-plan user can create. PAID plan is unlimited.
 export const FREE_PLAN_EVENT_TYPES_LIMIT = 1;
 
+// How long a booking waits for its seña. Until then the slot is held for the booker; after it,
+// the checkout link stops working and the booking is cancelled so someone else can take it.
+export const UNPAID_BOOKING_HOLD_MINUTES = 30;
+
 // This instance serves a single market, so the booking page never asks the visitor which
 // timezone they're in - every slot is shown in Argentina time.
 export const FIXED_BOOKING_TIMEZONE = "America/Argentina/Buenos_Aires";

@@ -1,5 +1,5 @@
 import process from "node:process";
-import { WEBAPP_URL } from "@calcom/lib/constants";
+import { UNPAID_BOOKING_HOLD_MINUTES, WEBAPP_URL } from "@calcom/lib/constants";
 import prisma from "@calcom/prisma";
 import {
   type MercadoPagoCredentialSchema,
@@ -184,6 +184,10 @@ class MercadoPago {
         excluded_payment_types: [{ id: "atm" }, { id: "ticket" }],
       },
       auto_return: "approved",
+      // Without an expiry, a booker could pay for a slot whose unpaid booking was already
+      // cancelled and given to someone else.
+      expires: true,
+      expiration_date_to: toMercadoPagoDate(Date.now() + UNPAID_BOOKING_HOLD_MINUTES * 60_000),
       notification_url: notificationUrl,
       back_urls: {
         success: returnUrl,
@@ -333,6 +337,10 @@ interface PreferenceCreateBody {
    *    behavior is subject to change to include other statuses (forward compatibility).
    */
   auto_return: "all" | "approved";
+
+  /** Whether the checkout link stops accepting payments after `expiration_date_to`. */
+  expires?: boolean;
+  expiration_date_to?: string;
 
   /** Webhook Notification URL (should be the same as the MercadoPago app integration) */
   notification_url?: string;
@@ -522,3 +530,10 @@ type MercadoPagoRefund = {
 };
 
 export default MercadoPago;
+
+/**
+ * MercadoPago's docs only show dates with an explicit offset ("...000-04:00"), so this sends
+ * Argentina's fixed -03:00 rather than relying on "Z" being accepted.
+ */
+export const toMercadoPagoDate = (epochMs: number) =>
+  new Date(epochMs - 3 * 60 * 60_000).toISOString().replace("Z", "-03:00");

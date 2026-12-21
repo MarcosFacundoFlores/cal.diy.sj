@@ -46,7 +46,7 @@ const EventTypeAppCard: EventTypeAppCardComponent = function EventTypeAppCard({
       switchOnClick={(enabled) => {
         setRequirePayment(enabled);
       }}
-      description={<>Add MercadoPago payment to your events</>}>
+      description={<>{t("mercadopago_deposit_description")}</>}>
       <>
         {recurringEventDefined ? (
           <Alert className="mt-2" severity="warning" title={t("warning_recurring_event_payment")} />
@@ -74,12 +74,11 @@ const EventTypeAppCard: EventTypeAppCardComponent = function EventTypeAppCard({
                   isDisabled={seatsEnabled || disabled}
                 />
 
-                <p className="text-subtle mt-2 text-sm">Select the currency allowed by your Business</p>
               </div>
 
               <div className="w-60">
                 <label className="text-default block text-sm font-medium" htmlFor="currency">
-                  {t("price")}
+                  {t("deposit")}
                 </label>
                 <TextField
                   className="h-[38px]"
@@ -89,7 +88,7 @@ const EventTypeAppCard: EventTypeAppCardComponent = function EventTypeAppCard({
                   min="0.5"
                   type="number"
                   required
-                  placeholder="Price"
+                  placeholder={t("deposit")}
                   disabled={disabled}
                   onChange={(e) => {
                     setAppData("price", Number(e.target.value) * 100);
