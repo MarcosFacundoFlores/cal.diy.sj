@@ -105,6 +105,7 @@ import { loadAndValidateUsers } from "../handleNewBooking/loadAndValidateUsers";
 import type { BookingType } from "../handleNewBooking/originalRescheduledBookingUtils";
 import { getOriginalRescheduledBooking } from "../handleNewBooking/originalRescheduledBookingUtils";
 import { scheduleNoShowTriggers } from "../handleNewBooking/scheduleNoShowTriggers";
+import { scheduleUnpaidBookingExpiry } from "@calcom/features/tasker/tasks/expireUnpaidBooking";
 import { scheduleBookingReminders } from "@calcom/features/tasker/tasks/sendBookingReminder";
 import type { IEventTypePaymentCredentialType, Invitee, IsFixedAwareUser } from "../handleNewBooking/types";
 import { validateBookingTimeIsNotOutOfBounds } from "../handleNewBooking/validateBookingTimeIsNotOutOfBounds";
@@ -2309,6 +2310,7 @@ async function handler(
       bookingFields: eventType.bookingFields,
       locale: language,
     });
+    if (!isDryRun) await scheduleUnpaidBookingExpiry(booking);
     const subscriberOptionsPaymentInitiated: GetSubscriberOptions = {
       userId: organizerUser.id,
       eventTypeId,

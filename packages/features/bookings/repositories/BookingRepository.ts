@@ -1852,6 +1852,14 @@ export class BookingRepository implements IBookingRepository {
     });
   }
 
+  /** Only a booking that is still PENDING and unpaid changes, so a payment that just landed wins. */
+  async cancelIfPendingAndUnpaid({ id, cancellationReason }: { id: number; cancellationReason: string }) {
+    return await this.prismaClient.booking.updateMany({
+      where: { id, status: BookingStatus.PENDING, paid: false },
+      data: { status: BookingStatus.CANCELLED, cancellationReason },
+    });
+  }
+
   async updateBookingStatus({
     bookingId,
     status,
