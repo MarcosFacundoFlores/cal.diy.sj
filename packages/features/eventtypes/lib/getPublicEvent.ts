@@ -375,6 +375,9 @@ export const getPublicEvent = async (
         bookerLayouts: bookerLayoutsSchema.parse(
           firstUsersMetadata?.defaultBookerLayouts || defaultEventBookerLayouts
         ),
+        // A group of hosts has no single brand to show, so the banner falls back to ours.
+        brandName: null,
+        brandLogoUrl: null,
         ...(orgDetails
           ? {
               image: getPlaceholderAvatar(orgDetails?.logoUrl, orgDetails?.name),

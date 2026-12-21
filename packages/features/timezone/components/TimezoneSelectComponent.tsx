@@ -5,8 +5,18 @@ import { addTimezonesToDropdown, filterBySearchText, handleOptionLabel } from "@
 import classNames from "@calcom/ui/classNames";
 import { getReactSelectProps, inputStyles } from "@calcom/ui/components/form";
 import { useCallback, useMemo, useState } from "react";
-import type { ITimezone, ITimezoneOption, Props as SelectProps } from "react-timezone-select";
+import type { ClassNamesConfig, Props as ReactSelectProps, StylesConfig } from "react-select";
+import type { ILabelStyle, ITimezone, ITimezoneOption } from "react-timezone-select";
 import BaseSelect from "react-timezone-select";
+
+// react-timezone-select's own Props come out as `any`: they build on its nested react-select copy,
+// whose types don't resolve here. Same shape, built on our react-select instead.
+type SelectProps = Omit<ReactSelectProps, "onChange"> & {
+  value: ITimezone;
+  labelStyle?: ILabelStyle;
+  onChange?: (timezone: ITimezoneOption) => void;
+  timezones?: Record<string, string>;
+};
 
 export type TimezoneSelectComponentProps = SelectProps & {
   variant?: "default" | "minimal";
@@ -111,7 +121,7 @@ export function TimezoneSelectComponent({
           Object.assign({}, base, {
             height: grow ? "h-auto " : size === "sm" ? "200px" : "180px",
           }),
-      }}
+      } satisfies StylesConfig}
       onInputChange={handleInputChange}
       {...props}
       onChange={handleChange}
@@ -186,7 +196,7 @@ export function TimezoneSelectComponent({
           ),
         multiValueRemove: () => "text-default py-auto ml-2",
         noOptionsMessage: () => "h-12 py-2 flex items-center justify-center",
-      }}
+      } satisfies ClassNamesConfig}
     />
   );
 }
