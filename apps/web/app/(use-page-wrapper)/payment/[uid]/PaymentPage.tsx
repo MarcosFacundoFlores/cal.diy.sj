@@ -141,7 +141,7 @@ const PaymentPage: FC<PaymentPageProps> = (props) => {
                         </>
                       )}
                       <div className="font-medium">
-                        {props.payment.paymentOption === "HOLD" ? t("no_show_fee") : t("price")}
+                        {props.payment.paymentOption === "HOLD" ? t("no_show_fee") : t("deposit")}
                       </div>
                       <div className="col-span-2 mb-6 font-semibold">
                         <Price
@@ -167,7 +167,10 @@ const PaymentPage: FC<PaymentPageProps> = (props) => {
                     <AlbyPaymentComponent payment={props.payment} paymentPageProps={props} />
                   )}
                   {props.payment.appId === "mercadopago" && !props.payment.success && (
-                    <MercadoPagoPaymentComponent payment={props.payment} />
+                    <>
+                      <p className="mt-4 text-left text-subtle text-xs">{t("deposit_policy")}</p>
+                      <MercadoPagoPaymentComponent payment={props.payment} />
+                    </>
                   )}
                   {props.payment.refunded && (
                     <div className="mt-4 text-center text-default dark:text-gray-300">{t("refunded")}</div>

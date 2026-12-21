@@ -221,6 +221,7 @@ export const BookEventForm = ({
             .
           </div>
         )}
+        {isPaidEvent && <p className="my-3 w-full text-subtle text-xs">{t("deposit_policy")}</p>}
         <div className="flex justify-end mt-auto space-x-2 modalsticky rtl:space-x-reverse">
           {!!onCancel && (
             <Button

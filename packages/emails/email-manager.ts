@@ -582,13 +582,14 @@ export const sendOrganizerRequestReminderEmail = async (
 
 export const sendAttendeeReminderEmails = async (
   calEvent: CalendarEvent,
-  eventTypeMetadata?: EventTypeMetadata
+  eventTypeMetadata?: EventTypeMetadata,
+  depositPaid = false
 ) => {
   if (shouldSkipAttendeeEmailWithSettings(eventTypeMetadata)) return;
   const calendarEvent = formatCalEvent(calEvent);
   await Promise.all(
     calendarEvent.attendees.map((attendee) =>
-      sendEmail(() => new AttendeeReminderEmail(calendarEvent, attendee))
+      sendEmail(() => new AttendeeReminderEmail(calendarEvent, attendee, depositPaid))
     )
   );
 };
