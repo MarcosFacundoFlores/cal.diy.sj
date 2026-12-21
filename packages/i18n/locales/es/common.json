@@ -450,7 +450,7 @@
   "add_events_to": "Agregar eventos a",
   "default_reminder": "Recordatorio predeterminado",
   "default_reminder_description": "Establece el tiempo de recordatorio predeterminado para los eventos añadidos a tu calendario de Google.",
-  "use_default_reminders": "Usar recordatorios predeterminados",
+  "use_default_reminders": "1 día y 1 hora antes",
   "remind_minutes_before": "{{count}} minutos antes",
   "just_in_time": "Justo a tiempo",
   "reminder_updated": "Recordatorio actualizado",
