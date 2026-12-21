@@ -1,10 +1,10 @@
+// No `import process from "node:process"` here even though Biome suggests it: this file is bundled into
+// Edge routes (/api/social/og/image), where that module doesn't exist and the production build fails.
 /**
  * Ensures URL has a protocol prefix. If the URL doesn't start with http:// or https://,
  * prepends https:// to make it valid for URL parsing.
  * This handles cases where environment variables have their protocol stripped
  */
-import process from "node:process";
-
 function ensureProtocol(url: string | undefined): string {
   if (!url) return "";
   if (url.startsWith("http://") || url.startsWith("https://")) return url;
