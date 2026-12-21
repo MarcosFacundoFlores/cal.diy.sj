@@ -1,11 +1,13 @@
 "use client";
 
 import type { Timezones } from "@calcom/lib/timezone";
-import { TimezoneSelectComponent } from "@calcom/features/timezone/components/TimezoneSelectComponent";
+import {
+  TimezoneSelectComponent,
+  type TimezoneSelectComponentProps,
+} from "@calcom/features/timezone/components/TimezoneSelectComponent";
 import { CALCOM_VERSION } from "@calcom/lib/constants";
 import { trpc } from "@calcom/trpc/react";
 import { useMemo } from "react";
-import type { Props as SelectProps } from "react-timezone-select";
 
 const SELECT_SEARCH_DATA: Timezones = [
   { label: "San Francisco", timezone: "America/Los_Angeles" },
@@ -29,12 +31,7 @@ const SELECT_SEARCH_DATA: Timezones = [
   { label: "Hawaii-Aleutian Standard Time", timezone: "Pacific/Honolulu" },
 ];
 
-export type TimezoneSelectProps = SelectProps & {
-  variant?: "default" | "minimal";
-  timezoneSelectCustomClassname?: string;
-  size?: "sm" | "md";
-  grow?: boolean;
-};
+export type TimezoneSelectProps = Omit<TimezoneSelectComponentProps, "data" | "isPending" | "isWebTimezoneSelect">;
 
 export function TimezoneSelect(props: TimezoneSelectProps) {
   const { data = [], isPending } = trpc.viewer.timezones.cityTimezones.useQuery(

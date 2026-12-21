@@ -1,6 +1,7 @@
 "use client";
 
 import { useBookingSuccessRedirect } from "@calcom/features/bookings/lib/bookingSuccessRedirect";
+import type { PaymentPageProps } from "@calcom/features/ee/payments/pages/payment";
 import { useCompatSearchParams } from "@calcom/lib/hooks/useCompatSearchParams";
 import { useCopy } from "@calcom/lib/hooks/useCopy";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
@@ -12,44 +13,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import z from "zod";
-
-type PaymentPageProps = {
-  payment: {
-    id: number;
-    success: boolean;
-    refunded: boolean;
-    amount: number;
-    currency: string;
-    paymentOption: string | null;
-    data: Record<string, unknown>;
-  };
-  clientSecret?: string | null;
-  booking: {
-    id: number;
-    uid: string;
-    title: string;
-    startTime: string;
-    endTime: string;
-    status: string;
-    paid: boolean;
-    description?: string | null;
-    location?: string | null;
-    attendees?: Array<{ name: string; email: string; timeZone: string }>;
-    user?: { name: string | null; timeZone: string } | null;
-    responses?: Record<string, unknown>;
-  };
-  eventType: {
-    id: number;
-    title: string;
-    length: number;
-    price: number;
-    currency: string;
-    metadata: Record<string, unknown> | null;
-    successRedirectUrl?: string | null;
-    forwardParamsSuccessRedirect?: boolean | null;
-    recurringEvent?: unknown;
-  };
-};
 
 interface IAlbyPaymentComponentProps {
   payment: {
