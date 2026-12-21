@@ -54,6 +54,17 @@ describe("getPaidOnlyBrandingChange", () => {
     expect(getPaidOnlyBrandingChange({}, { brandLogoUrl: "data:image/png;base64,abc" })).toBe("brandBanner");
   });
 
+  it("allows resending the banner already saved, which other forms do with the whole metadata", () => {
+    const saved = { brandName: "Clínica San Juan", brandLogoUrl: "/api/avatar/abc.png" };
+    expect(getPaidOnlyBrandingChange({}, { ...saved }, saved)).toBeNull();
+  });
+
+  it("still flags changing a saved business name", () => {
+    expect(getPaidOnlyBrandingChange({}, { brandName: "Otra" }, { brandName: "Clínica San Juan" })).toBe(
+      "brandBanner"
+    );
+  });
+
   it("allows clearing the banner, so a downgraded user can remove it", () => {
     expect(getPaidOnlyBrandingChange({}, { brandName: "", brandLogoUrl: "" })).toBeNull();
   });

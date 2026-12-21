@@ -52,11 +52,14 @@ export const PAID_ONLY_BRANDING_ERRORS = {
  * Which paid-plan-only branding change this update is asking for, if any.
  *
  * Reverting to the defaults is deliberately not gated, so a user downgraded to FREE is
- * never stuck with a setting they can no longer turn off.
+ * never stuck with a setting they can no longer turn off. Nor is resending the banner they
+ * already have: some forms (e.g. the session timeout) send back the whole saved metadata.
  */
+type BannerMetadata = { brandName?: string; brandLogoUrl?: string } | null | undefined;
 export function getPaidOnlyBrandingChange(
   data: Pick<Prisma.UserUpdateInput, "hideBranding" | "brandColor" | "darkBrandColor">,
-  metadata?: { brandName?: string; brandLogoUrl?: string } | null
+  metadata?: BannerMetadata,
+  savedMetadata?: BannerMetadata
 ): keyof typeof PAID_ONLY_BRANDING_ERRORS | null {
   if (data.hideBranding === true) return "hideBranding";
 
@@ -65,7 +68,9 @@ export function getPaidOnlyBrandingChange(
     (typeof data.darkBrandColor === "string" && data.darkBrandColor !== DEFAULT_DARK_BRAND_COLOR);
   if (setsNonDefaultColor) return "brandColors";
 
-  return metadata?.brandName || metadata?.brandLogoUrl ? "brandBanner" : null;
+  const changesBanner = (key: "brandName" | "brandLogoUrl") =>
+    !!metadata?.[key] && metadata[key] !== savedMetadata?.[key];
+  return changesBanner("brandName") || changesBanner("brandLogoUrl") ? "brandBanner" : null;
 }
 type UpdateProfileOptions = {
   ctx: {
@@ -94,7 +99,11 @@ export const updateProfileHandler = async ({ ctx, input }: UpdateProfileOptions)
     secondaryEmails: undefined,
   };
 
-  const paidOnlyChange = getPaidOnlyBrandingChange(data, input.metadata);
+  const paidOnlyChange = getPaidOnlyBrandingChange(
+    data,
+    input.metadata,
+    userMetadataSchema.parse(user.metadata)
+  );
   if (paidOnlyChange) {
     const { plan } = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { plan: true } });
     if (plan !== "PAID") {
