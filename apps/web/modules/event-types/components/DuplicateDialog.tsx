@@ -107,7 +107,11 @@ const DuplicateDialog = () => {
         showToast(message, "error");
       }
 
-      if (err.data?.code === "UNAUTHORIZED" || err.data?.code === "FORBIDDEN") {
+      if (err.data?.code === "FORBIDDEN") {
+        showToast(err.message, "error");
+      }
+
+      if (err.data?.code === "UNAUTHORIZED") {
         const message = `${err.data.code}: ${t("error_event_type_unauthorized_create")}`;
         showToast(message, "error");
       }

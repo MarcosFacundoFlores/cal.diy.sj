@@ -253,7 +253,7 @@ export const updateHandler = async ({ ctx, input }: UpdateOptions) => {
   }
 
   if (recurringEvent) {
-    await requirePaidPlan("Recurring events require a paid plan");
+    await requirePaidPlan("Los eventos recurrentes son una función premium.");
     data.recurringEvent = {
       dstart: recurringEvent.dtstart as unknown as Prisma.InputJsonObject,
       interval: recurringEvent.interval,
@@ -615,7 +615,7 @@ export const updateHandler = async ({ ctx, input }: UpdateOptions) => {
       | undefined;
     // There should only be one enabled payment app in the metadata
     if (app?.enabled && app.price && app.currency) {
-      await requirePaidPlan("Charging for bookings requires a paid plan");
+      await requirePaidPlan("Cobrar por las reservas es una función premium.");
       data.price = app.price;
       data.currency = app.currency;
       break;

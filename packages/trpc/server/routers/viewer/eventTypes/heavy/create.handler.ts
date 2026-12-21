@@ -1,7 +1,6 @@
 import { getDefaultLocations } from "@calcom/app-store/_utils/getDefaultLocations";
 import { DailyLocationType } from "@calcom/app-store/constants";
 import { EventTypeRepository } from "@calcom/features/eventtypes/repositories/eventTypeRepository";
-import { FREE_PLAN_EVENT_TYPES_LIMIT } from "@calcom/lib/constants";
 import type { PrismaClient } from "@calcom/prisma";
 import { Prisma } from "@calcom/prisma/client";
 import { MembershipRole, SchedulingType } from "@calcom/prisma/enums";
@@ -9,6 +8,7 @@ import type { eventTypeLocations } from "@calcom/prisma/zod-utils";
 import { TRPCError } from "@trpc/server";
 import type { z } from "zod";
 import type { TrpcSessionUser } from "../../../../types";
+import { assertEventTypeLimit } from "./assertEventTypeLimit";
 import type { TCreateInputSchema } from "./create.schema";
 
 class PermissionCheckService {
@@ -66,23 +66,7 @@ export const createHandler = async ({ ctx, input }: CreateOptions) => {
 
   const eventTypeRepo = new EventTypeRepository(ctx.prisma);
 
-  // FREE-plan users are capped at a small number of personal event types; team
-  // event types aren't owned by a single user, so the cap only applies here.
-  if (!teamId) {
-    const { plan } = await ctx.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: { plan: true },
-    });
-    if (plan !== "PAID") {
-      const eventTypeCount = await eventTypeRepo.countByUserId({ userId });
-      if (eventTypeCount >= FREE_PLAN_EVENT_TYPES_LIMIT) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: `Free plan is limited to ${FREE_PLAN_EVENT_TYPES_LIMIT} event types. Upgrade to add more.`,
-        });
-      }
-    }
-  }
+  if (!teamId) await assertEventTypeLimit(ctx.prisma, userId);
 
   const permissionService = new PermissionCheckService();
   // Check if user has organization-level eventType.create permission (equivalent to org admin for event types)

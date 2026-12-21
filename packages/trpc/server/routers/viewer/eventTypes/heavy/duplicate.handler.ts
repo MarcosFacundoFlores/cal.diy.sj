@@ -8,6 +8,7 @@ import { TRPCError } from "@trpc/server";
 
 import type { TrpcSessionUser } from "../../../../types";
 import { setDestinationCalendarHandler } from "../../../viewer/calendars/setDestinationCalendar.handler";
+import { assertEventTypeLimit } from "./assertEventTypeLimit";
 import type { TDuplicateInputSchema } from "./duplicate.schema";
 
 type DuplicateOptions = {
@@ -86,6 +87,8 @@ export const duplicateHandler = async ({ ctx, input }: DuplicateOptions) => {
         }
       }
     }
+
+    if (!eventType.teamId) await assertEventTypeLimit(prisma, ctx.user.id);
 
     const {
       customInputs,
@@ -222,6 +225,7 @@ export const duplicateHandler = async ({ ctx, input }: DuplicateOptions) => {
       eventType: newEventType,
     };
   } catch (error) {
+    if (error instanceof TRPCError) throw error;
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       
       if (Array.isArray(error.meta?.target) && error.meta?.target.includes("slug")) {

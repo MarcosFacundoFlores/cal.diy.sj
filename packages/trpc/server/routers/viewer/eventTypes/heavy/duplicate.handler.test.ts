@@ -28,6 +28,34 @@ describe("duplicateHandler", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     prismaMock.eventType.findUnique.mockResolvedValue(eventType);
+    prismaMock.user.findUniqueOrThrow.mockResolvedValue({ plan: "PAID" });
+  });
+
+  const mockRepository = async (count: number) => {
+    const { EventTypeRepository } = await import(
+      "@calcom/features/eventtypes/repositories/eventTypeRepository"
+    );
+    const create = vi.fn().mockRejectedValue(new Error("reached create"));
+    vi.mocked(EventTypeRepository).mockImplementation(function () {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return { create, countByUserId: vi.fn().mockResolvedValue(count) } as any;
+    });
+    return create;
+  };
+
+  it("blocks a FREE user who already used their only event type", async () => {
+    prismaMock.user.findUniqueOrThrow.mockResolvedValue({ plan: "FREE" });
+    const create = await mockRepository(1);
+
+    await expect(duplicateHandler({ ctx, input })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("does not cap a PAID user", async () => {
+    const create = await mockRepository(50);
+
+    await expect(duplicateHandler({ ctx, input })).rejects.toThrow("reached create");
+    expect(create).toHaveBeenCalledOnce();
   });
 
   it("should throw INTERNAL_SERVER_ERROR in case of unique constraint violation", async () => {
