@@ -1,5 +1,4 @@
-import { admin_directory_v1 } from "@googleapis/admin";
-import { OAuth2Client } from "google-auth-library";
+import { admin_directory_v1, auth } from "@googleapis/admin";
 import { z } from "zod";
 
 import getAppKeysFromSlug from "@calcom/app-store/_utils/getAppKeysFromSlug";
@@ -50,7 +49,8 @@ export const getUsersFromGWorkspace = async ({ ctx }: CheckForGCalOptions) => {
 
   const credentials = credentialsSchema.parse(hasExistingCredentials.key);
 
-  const oAuth2Client = new OAuth2Client(client_id, client_secret);
+  // The Admin SDK only accepts a client from its own nested copy of google-auth-library.
+  const oAuth2Client = new auth.OAuth2(client_id, client_secret);
 
   // Set users credentials instead of our app credentials - allowing us to make requests on their behalf
   oAuth2Client.setCredentials(credentials);
