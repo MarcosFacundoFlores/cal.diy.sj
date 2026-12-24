@@ -22,6 +22,7 @@ interface User {
   allowDynamicBooking: boolean | null;
   identityProvider: string | null;
   role: string | null;
+  plan: string | null;
   avatarUrl: string | null;
   createdDate?: string | Date;
 }
@@ -62,6 +63,7 @@ export function UsersEditView({ user }: { user: User }) {
           allowDynamicBooking: values.allowDynamicBooking,
           identityProvider: values.identityProvider?.value,
           role: values.role?.value,
+          plan: values.plan?.value,
           avatarUrl: values.avatarUrl,
           userId: user.id,
         };

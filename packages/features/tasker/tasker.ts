@@ -21,6 +21,10 @@ type TaskPayloads = {
   sendAwaitingPaymentEmail: z.infer<
     typeof import("./tasks/sendAwaitingPaymentEmail").sendAwaitingPaymentEmailPayloadSchema
   >;
+  expireUnpaidBooking: z.infer<typeof import("./tasks/expireUnpaidBooking").expireUnpaidBookingPayloadSchema>;
+  sendBookingReminder: z.infer<
+    typeof import("./tasks/sendBookingReminder").sendBookingReminderPayloadSchema
+  >;
   webhookDelivery: z.infer<
     typeof import("@calcom/features/webhooks/lib/types/webhookTask").webhookTaskPayloadSchema
   >;

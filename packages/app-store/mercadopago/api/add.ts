@@ -1,0 +1,24 @@
+import { getMercadoPagoAppKeys } from "@calcom/app-store/mercadopago/lib/getMercadoPagoAppKeys";
+import { isFreePlan, PAID_PLAN_REQUIRED } from "@calcom/app-store/mercadopago/lib/isFreePlan";
+import MercadoPago from "@calcom/app-store/mercadopago/lib/MercadoPago";
+import type { NextApiRequest, NextApiResponse } from "next";
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (!req.session?.user?.id) {
+    return res.status(401).json({ message: "You must be logged in to do this" });
+  }
+
+  if (req.method === "GET") {
+    if (await isFreePlan(req.session.user.id)) {
+      return res.status(403).json({ message: PAID_PLAN_REQUIRED });
+    }
+
+    const { client_id, client_secret } = await getMercadoPagoAppKeys();
+
+    const mercadoPagoClient = new MercadoPago({ clientId: client_id, clientSecret: client_secret });
+
+    const url = mercadoPagoClient.getOAuthUrl(String(req.session.user.id));
+
+    res.status(200).json({ url });
+  }
+}

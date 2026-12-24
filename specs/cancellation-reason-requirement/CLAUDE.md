@@ -16,6 +16,12 @@ A setting in Event Type Advanced settings to configure when cancellation reasons
 - Use metadata schema in packages/prisma/zod-utils.ts
 - Follow existing translation patterns
 
+## Skill Triggers
+
+- **/ponytail**: Siempre activo para cualquier cambio de código.
+- **/i-have-adhd**: Activar cuando el usuario pide refactor, simplificación, o menciona "complejo", "largo", "difícil de leer".
+- **/design-taste-frontend**: Activar solo cuando se toquen archivos .tsx/.css o se pida UI/UX/estilos.
+
 ## Don't
 
 - Don't add features not in design.md

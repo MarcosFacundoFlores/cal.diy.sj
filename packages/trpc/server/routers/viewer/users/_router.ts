@@ -28,6 +28,7 @@ const userBodySchema = UserSchema.pick({
   allowDynamicBooking: true,
   identityProvider: true,
   role: true,
+  plan: true,
   avatarUrl: true,
 });
 

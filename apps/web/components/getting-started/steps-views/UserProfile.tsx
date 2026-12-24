@@ -56,11 +56,8 @@ const UserProfile = ({ user }: UserProfileProps) => {
     onSuccess: async () => {
       try {
         if (eventTypes?.length === 0) {
-          await Promise.all(
-            DEFAULT_EVENT_TYPES.map(async (event) => {
-              return createEventType.mutate(event);
-            })
-          );
+          // Only one, because everyone signs up on the FREE plan, which allows a single event type
+          await createEventType.mutateAsync({ title: t("30min_meeting"), slug: "30min", length: 30 });
         }
       } catch (error) {
         console.error(error);
@@ -94,25 +91,6 @@ const UserProfile = ({ user }: UserProfileProps) => {
       avatarUrl: newAvatar,
     });
   }
-
-  const DEFAULT_EVENT_TYPES = [
-    {
-      title: t("15min_meeting"),
-      slug: "15min",
-      length: 15,
-    },
-    {
-      title: t("30min_meeting"),
-      slug: "30min",
-      length: 30,
-    },
-    {
-      title: t("secret_meeting"),
-      slug: "secret",
-      length: 15,
-      hidden: true,
-    },
-  ];
 
   return (
     <form onSubmit={onSubmit}>

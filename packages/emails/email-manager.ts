@@ -29,6 +29,7 @@ import AttendeeCancelledEmail from "./templates/attendee-cancelled-email";
 import AttendeeCancelledSeatEmail from "./templates/attendee-cancelled-seat-email";
 import AttendeeDeclinedEmail from "./templates/attendee-declined-email";
 import AttendeeLocationChangeEmail from "./templates/attendee-location-change-email";
+import AttendeeReminderEmail from "./templates/attendee-reminder-email";
 import AttendeeRequestEmail from "./templates/attendee-request-email";
 import AttendeeRescheduledEmail from "./templates/attendee-rescheduled-email";
 import AttendeeScheduledEmail from "./templates/attendee-scheduled-email";
@@ -577,6 +578,20 @@ export const sendOrganizerRequestReminderEmail = async (
       );
     }
   }
+};
+
+export const sendAttendeeReminderEmails = async (
+  calEvent: CalendarEvent,
+  eventTypeMetadata?: EventTypeMetadata,
+  depositPaid = false
+) => {
+  if (shouldSkipAttendeeEmailWithSettings(eventTypeMetadata)) return;
+  const calendarEvent = formatCalEvent(calEvent);
+  await Promise.all(
+    calendarEvent.attendees.map((attendee) =>
+      sendEmail(() => new AttendeeReminderEmail(calendarEvent, attendee, depositPaid))
+    )
+  );
 };
 
 export const sendAwaitingPaymentEmailAndSMS = async (

@@ -57,6 +57,12 @@ const getNavigationItems = (): NavigationItemType[] => [
     ],
   },
   {
+    name: "premium_page_title",
+    href: "/premium",
+    icon: "sparkles",
+    moreOnMobile: true,
+  },
+  {
     name: MORE_SEPARATOR_NAME,
     href: "/more",
     icon: "ellipsis",

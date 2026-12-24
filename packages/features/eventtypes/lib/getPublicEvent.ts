@@ -51,6 +51,8 @@ const userSelect = {
   darkBrandColor: true,
   theme: true,
   metadata: true,
+  // Drives the booking page banner: PAID shows the host's own logo, FREE shows ours.
+  plan: true,
   organization: {
     select: {
       id: true,
@@ -373,6 +375,9 @@ export const getPublicEvent = async (
         bookerLayouts: bookerLayoutsSchema.parse(
           firstUsersMetadata?.defaultBookerLayouts || defaultEventBookerLayouts
         ),
+        // A group of hosts has no single brand to show, so the banner falls back to ours.
+        brandName: null,
+        brandLogoUrl: null,
         ...(orgDetails
           ? {
               image: getPlaceholderAvatar(orgDetails?.logoUrl, orgDetails?.name),
@@ -641,6 +646,21 @@ export function getProfileFromEvent(event: GetProfileFromEventInput) {
       eventMetaData?.bookerLayouts ||
         (userMetaData && "defaultBookerLayouts" in userMetaData ? userMetaData.defaultBookerLayouts : null)
     ),
+    // Booking page banner. Only a PAID host gets their own brand here; for everyone else the
+    // banner falls back to ours, so the fields are not even sent.
+    ...getBannerBranding(nonTeamProfile, userMetaData),
+  };
+}
+
+function getBannerBranding(
+  host: { plan?: string } | null | undefined,
+  hostMetadata: { brandName?: string; brandLogoUrl?: string } | null
+) {
+  if (host?.plan !== "PAID") return { brandName: null, brandLogoUrl: null };
+
+  return {
+    brandName: hostMetadata?.brandName ?? null,
+    brandLogoUrl: hostMetadata?.brandLogoUrl ?? null,
   };
 }
 

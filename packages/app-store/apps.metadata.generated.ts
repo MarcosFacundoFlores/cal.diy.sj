@@ -15,6 +15,7 @@ import { metadata as caldavcalendar__metadata_ts } from "./caldavcalendar/_metad
 import campfire_config_json from "./campfire/config.json";
 import caretta_config_json from "./caretta/config.json";
 import chatbase_config_json from "./chatbase/config.json";
+import clara_config_json from "./clara/config.json";
 import clic_config_json from "./clic/config.json";
 import closecom_config_json from "./closecom/config.json";
 import cron_config_json from "./cron/config.json";
@@ -59,6 +60,7 @@ import linear_config_json from "./linear/config.json";
 import lyra_config_json from "./lyra/config.json";
 import make_config_json from "./make/config.json";
 import matomo_config_json from "./matomo/config.json";
+import mercadopago_config_json from "./mercadopago/config.json";
 import metapixel_config_json from "./metapixel/config.json";
 import millis_ai_config_json from "./millis-ai/config.json";
 import mirotalk_config_json from "./mirotalk/config.json";
@@ -127,6 +129,7 @@ export const appStoreMetadata = {
   campfire: campfire_config_json,
   caretta: caretta_config_json,
   chatbase: chatbase_config_json,
+  clara: clara_config_json,
   clic: clic_config_json,
   closecom: closecom_config_json,
   cron: cron_config_json,
@@ -171,6 +174,7 @@ export const appStoreMetadata = {
   lyra: lyra_config_json,
   make: make_config_json,
   matomo: matomo_config_json,
+  mercadopago: mercadopago_config_json,
   metapixel: metapixel_config_json,
   "millis-ai": millis_ai_config_json,
   mirotalk: mirotalk_config_json,

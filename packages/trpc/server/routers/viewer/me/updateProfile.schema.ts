@@ -6,11 +6,16 @@ import { z } from "zod";
 export type TUpdateUserMetadataAllowedKeys = {
   sessionTimeout?: number;
   defaultBookerLayouts?: z.infer<typeof bookerLayouts>;
+  brandName?: string;
+  brandLogoUrl?: string;
 };
 
 export const updateUserMetadataAllowedKeys: z.ZodType<TUpdateUserMetadataAllowedKeys> = z.object({
   sessionTimeout: z.number().optional(), // Minutes
   defaultBookerLayouts: bookerLayouts.optional(),
+  brandName: z.string().max(60).optional(),
+  // Accepts a base64 data URL on the way in; the handler swaps it for the stored image's URL.
+  brandLogoUrl: z.string().optional(),
 });
 
 export type TUpdateProfileInputSchemaInput = {

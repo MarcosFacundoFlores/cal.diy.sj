@@ -9,25 +9,6 @@ import { setShowWelcomeToCalcomModalFlag } from "@calcom/web/modules/shell/hooks
 const ONBOARDING_REDIRECT_KEY = "onBoardingRedirect";
 const ORG_MODAL_STORAGE_KEY = "showNewOrgModal";
 
-const DEFAULT_EVENT_TYPES = [
-  {
-    title: "15min_meeting",
-    slug: "15min",
-    length: 15,
-  },
-  {
-    title: "30min_meeting",
-    slug: "30min",
-    length: 30,
-  },
-  {
-    title: "secret_meeting",
-    slug: "secret",
-    length: 15,
-    hidden: true,
-  },
-];
-
 export const useSubmitPersonalOnboarding = () => {
   const router = useRouter();
   const { t } = useLocale();
@@ -39,18 +20,9 @@ export const useSubmitPersonalOnboarding = () => {
   const mutation = trpc.viewer.me.updateProfile.useMutation({
     onSuccess: async () => {
       try {
-        // Create default event types if user has none
+        // Only one, because everyone signs up on the FREE plan, which allows a single event type
         if (eventTypes?.length === 0) {
-          await Promise.all(
-            DEFAULT_EVENT_TYPES.map(async (event) => {
-              return createEventType.mutateAsync({
-                title: t(event.title),
-                slug: event.slug,
-                length: event.length,
-                hidden: event.hidden,
-              });
-            })
-          );
+          await createEventType.mutateAsync({ title: t("30min_meeting"), slug: "30min", length: 30 });
         }
       } catch (error) {
         console.error(error);

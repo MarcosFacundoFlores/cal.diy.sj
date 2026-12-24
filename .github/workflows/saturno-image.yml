@@ -1,0 +1,49 @@
+name: saturno image
+
+# The Next.js build needs ~6GB of RAM, more than the VPS has, so CI builds the image and the
+# box only pulls it (deploy/vps/README.md).
+on:
+  push:
+    branches: [mercadopago]
+    paths-ignore: ["**/*.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: saturno-image
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      # The web build queries the database while prerendering; an empty one is enough.
+      database:
+        image: postgres:16
+        env:
+          POSTGRES_USER: build
+          POSTGRES_PASSWORD: build
+          POSTGRES_DB: build
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      # WEBAPP_URL is a placeholder the container swaps for the real one at start (scripts/start.sh).
+      - name: Build and push
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/saturno"
+          docker build --network host \
+            --build-arg NEXT_PUBLIC_WEBAPP_URL=http://localhost:3000 \
+            --build-arg NEXT_PUBLIC_LICENSE_CONSENT=agree \
+            --build-arg CALCOM_TELEMETRY_DISABLED=1 \
+            --build-arg DATABASE_URL=postgresql://build:build@localhost:5432/build \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            -t "$image:latest" -t "$image:${GITHUB_SHA::7}" .
+          docker push --all-tags "$image"

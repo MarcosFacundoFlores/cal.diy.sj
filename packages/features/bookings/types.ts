@@ -1,10 +1,9 @@
-import type { ErrorOption, FieldPath } from "react-hook-form";
-
 import type { RegularBookingCreateResult } from "@calcom/features/bookings/lib/dto/types";
 import type { Slots } from "@calcom/features/calendars/lib/types";
 import type { PublicEventType } from "@calcom/features/eventtypes/lib/getPublicEvent";
 import type { SchedulingType } from "@calcom/prisma/enums";
 import type { AppsStatus } from "@calcom/types/Calendar";
+import type { ErrorOption, FieldPath } from "react-hook-form";
 import type { BookingCreateBody } from "./lib/bookingCreateBodySchema";
 
 export type PublicEvent = NonNullable<PublicEventType>;
@@ -26,7 +25,10 @@ type BookerEventUser = Pick<
   bookerUrl: string;
 };
 
-type BookerEventProfile = Pick<PublicEvent["profile"], "name" | "image" | "bookerLayouts">;
+type BookerEventProfile = Pick<
+  PublicEvent["profile"],
+  "name" | "image" | "bookerLayouts" | "brandName" | "brandLogoUrl"
+>;
 
 // Re-export Slots from the server-safe location
 export type { Slots };

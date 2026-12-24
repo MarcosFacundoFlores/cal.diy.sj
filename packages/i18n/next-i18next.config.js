@@ -4,7 +4,7 @@ const i18n = require("../../i18n.json");
 /** @type {import("next-i18next").UserConfig} */
 const config = {
   i18n: {
-    defaultLocale: i18n.locale.source,
+    defaultLocale: "es",
     locales: i18n.locale.targets.concat([i18n.locale.source]),
   },
   fallbackLng: {

@@ -19,10 +19,10 @@
     "dx": "yarn db-setup",
     "generate-schemas": "prisma generate && prisma format",
     "post-install": "yarn generate-schemas",
-    "seed-app-store": "ts-node --transpile-only ../../scripts/seed-app-store.ts",
-    "delete-app": "ts-node --transpile-only ./delete-app.ts",
-    "seed-basic": "ts-node --transpile-only ../../scripts/seed.ts",
-    "seed-pbac": "ts-node --transpile-only ../../scripts/seed-pbac-organization.ts"
+    "seed-app-store": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\",\"moduleResolution\":\"Node10\"}' ts-node --transpile-only ../../scripts/seed-app-store.ts",
+    "delete-app": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\",\"moduleResolution\":\"Node10\"}' ts-node --transpile-only ./delete-app.ts",
+    "seed-basic": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\",\"moduleResolution\":\"Node10\"}' ts-node --transpile-only ../../scripts/seed.ts",
+    "seed-pbac": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"CommonJS\",\"moduleResolution\":\"Node10\"}' ts-node --transpile-only ../../scripts/seed-pbac-organization.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "6.16.1",
@@ -33,7 +33,7 @@
     "prisma-kysely": "2.2.0",
     "uuid": "8.3.2",
     "zod": "3.25.76",
-    "zod-prisma-types": "3.2.4"
+    "zod-prisma-types": "patch:zod-prisma-types@npm%3A3.2.4#~/.yarn/patches/zod-prisma-types-npm-3.2.4-98242274eb.patch"
   },
   "devDependencies": {
     "npm-run-all": "4.1.5",

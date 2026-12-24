@@ -89,6 +89,7 @@ const querySchema = z.object({
   rating: z.string().optional(),
   noShow: stringToBoolean,
   redirect_status: z.string().optional(),
+  mercadoPagoPaymentStatus: z.string().optional(),
 });
 
 const useBrandColors = ({
@@ -131,6 +132,7 @@ export default function Success(props: PageProps) {
     noShow,
     rating,
     redirect_status,
+    mercadoPagoPaymentStatus,
   } = querySchema.parse(routerQuery);
 
   const attendeeTimeZone = bookingInfo?.attendees.find((attendee) => attendee.email === email)?.timeZone;
@@ -160,7 +162,8 @@ export default function Success(props: PageProps) {
   const reschedule = bookingInfo.status === BookingStatus.ACCEPTED;
   const cancellationReason = bookingInfo.cancellationReason || bookingInfo.rejectionReason;
 
-  const isPaymentSucceededFromRedirect = redirect_status === "succeeded";
+  const isPaymentSucceededFromRedirect =
+    redirect_status === "succeeded" || mercadoPagoPaymentStatus === "success";
   const isAwaitingPayment =
     props.paymentStatus && !props.paymentStatus.success && !isPaymentSucceededFromRedirect;
 

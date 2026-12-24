@@ -20,6 +20,8 @@ const tasks: Record<TaskTypes, () => Promise<TaskHandler>> = {
     import("./analytics/sendAnalyticsEvent").then((module) => module.sendAnalyticsEvent),
   sendAwaitingPaymentEmail: () =>
     import("./sendAwaitingPaymentEmail").then((module) => module.sendAwaitingPaymentEmail),
+  expireUnpaidBooking: () => import("./expireUnpaidBooking").then((module) => module.expireUnpaidBooking),
+  sendBookingReminder: () => import("./sendBookingReminder").then((module) => module.sendBookingReminder),
   bookingAudit: () => import("./bookingAudit").then((module) => module.bookingAudit),
   webhookDelivery: () => import("./webhookDelivery").then((module) => module.webhookDelivery),
 };

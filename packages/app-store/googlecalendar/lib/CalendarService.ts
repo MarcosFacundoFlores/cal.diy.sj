@@ -109,7 +109,13 @@ class GoogleCalendarService implements Calendar {
         ],
       };
     }
-    return { useDefault: true };
+    return {
+      useDefault: false,
+      overrides: [
+        { method: "popup", minutes: 24 * 60 },
+        { method: "popup", minutes: 60 },
+      ],
+    };
   }
 
   public getCredentialId() {
