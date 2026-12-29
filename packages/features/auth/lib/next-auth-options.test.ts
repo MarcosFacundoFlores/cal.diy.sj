@@ -335,6 +335,17 @@ describe("CredentialsProvider authorize", () => {
     });
   });
 
+  it("stops before checking the password once there were too many attempts", async () => {
+    mockFindByEmailAndIncludeProfilesAndPassword.mockResolvedValue(createMockUser());
+    const { checkRateLimitAndThrowError } = await import("@calcom/lib/checkRateLimitAndThrowError");
+    vi.mocked(checkRateLimitAndThrowError).mockRejectedValueOnce(new Error("Rate limit exceeded."));
+
+    await expect(
+      authorizeCredentials({ email: "test@example.com", password: "guess", totpCode: "", backupCode: "" })
+    ).rejects.toThrow(ErrorCode.RateLimitExceeded);
+    expect(verifyPassword).not.toHaveBeenCalled();
+  });
+
   describe("2FA after signing in with an identity provider", () => {
     const googleUser = () =>
       createMockUser({

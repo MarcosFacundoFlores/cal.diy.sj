@@ -185,6 +185,8 @@ export async function authorizeCredentials(
 
   await checkRateLimitAndThrowError({
     identifier: hashEmail(user.email),
+  }).catch(() => {
+    throw new Error(ErrorCode.RateLimitExceeded);
   });
 
   // The signed token stands in for the password only, never for the second factor checked below

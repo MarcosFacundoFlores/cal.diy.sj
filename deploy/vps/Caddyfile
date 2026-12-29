@@ -1,3 +1,7 @@
 saturno.calistolabs.site {
+	# saturno! trusts these over X-Forwarded-For to tell visitors apart. Without Cloudflare in front,
+	# anyone could send them and dodge the limit of attempts per IP.
+	request_header -CF-Connecting-IP
+	request_header -True-Client-IP
 	reverse_proxy calcom:3000
 }
