@@ -1,6 +1,7 @@
 import process from "node:process";
 import { UNPAID_BOOKING_HOLD_MINUTES, WEBAPP_URL } from "@calcom/lib/constants";
 import prisma from "@calcom/prisma";
+import appConfig from "../config.json";
 import {
   type MercadoPagoCredentialSchema,
   type MercadoPagoUserCredentialSchema,
@@ -119,16 +120,15 @@ class MercadoPago {
         refreshToken: this.userCredentials.key.refresh_token,
       });
 
-      // Credential id isn't always available to the caller (e.g. `select`-only
-      // credential lookups), so only persist the refreshed token when we have it.
-      if (this.userCredentials.id) {
-        await prisma.credential.update({
-          where: { id: this.userCredentials.id },
-          data: {
-            key: refreshedOAuth,
-          },
-        });
-      }
+      // Matched by MercadoPago account because most callers don't have the credential id. Losing the
+      // refreshed token would disconnect the seller, since the old refresh token is already spent.
+      await prisma.credential.updateMany({
+        where: {
+          appId: appConfig.slug,
+          key: { path: ["user_id"], equals: this.userCredentials.key.user_id },
+        },
+        data: { key: refreshedOAuth },
+      });
 
       accessToken = refreshedOAuth.access_token;
     }
@@ -239,14 +239,7 @@ class MercadoPago {
   async getPayment(paymentId: string) {
     const endpoint = `/v1/payments/${paymentId}`;
 
-    const response = this.userCredentials
-      ? await this.fetcher(endpoint)
-      : await fetch(`${this.url}${endpoint}`, {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${this.clientSecret}`,
-          },
-        });
+    const response = await this.fetcher(endpoint);
 
     if (response.ok) {
       const data: MercadoPagoPayment = await response.json();

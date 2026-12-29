@@ -1,7 +1,6 @@
 import { handlePaymentSuccess } from "@calcom/app-store/_utils/payments/handlePaymentSuccess";
 import { getMercadoPagoAppKeys } from "@calcom/app-store/mercadopago/lib/getMercadoPagoAppKeys";
 import MercadoPago from "@calcom/app-store/mercadopago/lib/MercadoPago";
-import type { MercadoPagoUserCredentialSchema } from "@calcom/app-store/mercadopago/lib/mercadoPagoCredentialSchema";
 import { mercadoPagoCredentialSchema } from "@calcom/app-store/mercadopago/lib/mercadoPagoCredentialSchema";
 import { IS_PRODUCTION } from "@calcom/lib/constants";
 import { getErrorFromUnknown } from "@calcom/lib/errors";
@@ -21,10 +20,25 @@ export const config = {
 };
 
 export async function handleMercadoPagoPaymentSuccess(payload: z.infer<typeof eventSchema>) {
-  // We have MercadoPago payment id from the payload
+  const credential = await prisma.credential.findFirst({
+    where: { appId: appConfig.slug, key: { path: ["user_id"], equals: payload.user_id } },
+    orderBy: { id: "desc" },
+    select: { key: true },
+  });
+  if (!credential)
+    throw new HttpCode({
+      statusCode: 200,
+      message: `No credential for MercadoPago account ${payload.user_id}`,
+    });
+
   const { client_id, client_secret } = await getMercadoPagoAppKeys();
 
-  const mercadoPago = new MercadoPago({ clientId: client_id, clientSecret: client_secret });
+  // The payment belongs to the seller's account, so only the seller's own token can read it.
+  const mercadoPago = new MercadoPago({
+    clientId: client_id,
+    clientSecret: client_secret,
+    userCredentials: { key: mercadoPagoCredentialSchema.parse(credential.key) },
+  });
   const mercadoPagoPayment = await mercadoPago.getPayment(payload.data.id);
 
   if (!mercadoPagoPayment) throw new HttpCode({ statusCode: 204, message: "No payment found" });
@@ -52,12 +66,28 @@ export async function handleMercadoPagoPaymentSuccess(payload: z.infer<typeof ev
       id: true,
       bookingId: true,
       data: true,
+      success: true,
     },
   });
 
   if (!payment?.bookingId) {
     console.error("MercadoPago: Payment Not Found");
     throw new HttpCode({ statusCode: 204, message: "Payment not found" });
+  }
+
+  // `external_reference` is chosen by whoever creates the charge, so without this another connected
+  // seller could confirm this booking with a payment made to their own account.
+  const { preference } = paymentDataSchema.parse(payment.data);
+  if (preference.collector_id !== mercadoPagoPayment.collector_id) {
+    throw new HttpCode({
+      statusCode: 200,
+      message: `MercadoPago payment ${mercadoPagoPayment.id} was collected by a different seller`,
+    });
+  }
+
+  // MercadoPago notifies the same payment more than once.
+  if (payment.success) {
+    throw new HttpCode({ statusCode: 200, message: `Payment ${payment.id} was already processed` });
   }
 
   // The MercadoPago `paymentId` is only available on the webhook event, so we
@@ -91,7 +121,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const bodyRaw = await getRawBody(req);
     const bodyAsString = bodyRaw.toString();
-    console.log("bodyAsString", JSON.parse(bodyAsString));
 
     const parse = eventSchema.safeParse(JSON.parse(bodyAsString));
     if (!parse.success) {
@@ -100,8 +129,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const { data: parsedPayload } = parse;
-
-    console.log("parsedPayload", parsedPayload);
 
     if (
       parsedPayload.type === "payment" &&
@@ -117,7 +144,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (_err) {
     const err = getErrorFromUnknown(_err);
     console.error(`Webhook Error: ${err.message}`);
-    res.status(200).send({
+    // Anything but a 2xx makes MercadoPago retry, which is what an unexpected failure needs: the
+    // booker already paid. HttpErrors are outcomes a retry wouldn't change.
+    res.status(_err instanceof HttpCode ? 200 : 500).send({
       message: err.message,
       stack: IS_PRODUCTION ? undefined : err.stack,
     });
@@ -125,49 +154,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 }
 
+// Only the fields used here: MercadoPago's formats for the rest vary between notifications.
 const eventSchema = z.object({
   action: z.enum(["payment.created", "payment.updated"]),
-  api_version: z.string(),
   data: z.object({
-    id: z.preprocess(String, z.string()),
+    // Ends up in the URL of an API call made with the seller's token.
+    id: z.coerce.string().regex(/^\d+$/),
   }),
-  date_created: z.string().datetime(),
-  id: z.preprocess(Number, z.number()),
-  live_mode: z.boolean(),
   type: z.enum(["payment"]),
-  user_id: z.string(),
+  user_id: z.coerce.number(),
 });
 
-export const findPaymentCredentials = async (
-  userId: number
-): Promise<MercadoPagoUserCredentialSchema | null> => {
-  try {
-    const credentials = await prisma.credential.findFirst({
-      where: {
-        appId: "mercadopago",
-        userId,
-      },
-      select: {
-        id: true,
-        key: true,
-      },
-    });
-
-    if (!credentials) {
-      throw new Error("No credentials found");
-    }
-
-    const parsedCredentials = mercadoPagoCredentialSchema.safeParse(credentials?.key);
-    if (!parsedCredentials.success) {
-      throw new Error("Credentials malformed");
-    }
-
-    return {
-      id: credentials.id,
-      key: parsedCredentials.data,
-    };
-  } catch (error) {
-    console.error("Error finding MercadoPago payment credentials:", error);
-    return null;
-  }
-};
+const paymentDataSchema = z.object({ preference: z.object({ collector_id: z.number() }) });
