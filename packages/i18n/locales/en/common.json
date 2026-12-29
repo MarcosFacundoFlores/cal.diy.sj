@@ -374,6 +374,7 @@
   "logged_out": "Logged out",
   "please_try_again_and_contact_us": "Please try again and contact us if the issue persists.",
   "incorrect_2fa_code": "Two-factor code is incorrect.",
+  "2fa_login_expired": "That took too long. Go back and sign in again.",
   "no_account_exists": "No account exists matching that email address.",
   "2fa_enabled_instructions": "Two-factor authentication enabled. Please enter the six-digit code from your authenticator app.",
   "2fa_enter_six_digit_code": "Enter the six-digit code from your authenticator app below.",

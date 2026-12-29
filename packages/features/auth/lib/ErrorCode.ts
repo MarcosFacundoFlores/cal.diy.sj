@@ -8,6 +8,7 @@ export enum ErrorCode {
   TwoFactorSetupRequired = "two-factor-setup-required",
   SecondFactorRequired = "second-factor-required",
   IncorrectTwoFactorCode = "incorrect-two-factor-code",
+  TwoFactorLoginExpired = "two-factor-login-expired",
   IncorrectBackupCode = "incorrect-backup-code",
   MissingBackupCodes = "missing-backup-codes",
   IncorrectEmailVerificationCode = "incorrect_email_verification_code",

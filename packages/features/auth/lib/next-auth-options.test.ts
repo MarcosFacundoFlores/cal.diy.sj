@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { IdentityProvider, UserPermissionRole } from "@calcom/prisma/enums";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ErrorCode } from "./ErrorCode";
@@ -179,7 +181,8 @@ vi.mock("next-auth/jwt", () => ({
   encode: vi.fn(),
 }));
 
-vi.mock("./signJwt", () => ({
+vi.mock("./signJwt", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./signJwt")>()),
   default: vi.fn().mockResolvedValue("mock-jwt"),
 }));
 
@@ -329,6 +332,98 @@ describe("CredentialsProvider authorize", () => {
           totpCode: "123456",
         } as any)
       ).rejects.toThrow(ErrorCode.IncorrectEmailPassword);
+    });
+  });
+
+  describe("2FA after signing in with an identity provider", () => {
+    const googleUser = () =>
+      createMockUser({
+        password: null,
+        identityProvider: IdentityProvider.GOOGLE,
+        twoFactorEnabled: true,
+        twoFactorSecret: "encrypted-secret",
+        backupCodes: "encrypted-codes",
+      });
+    const credentials = { email: "", password: "", totpCode: "123456", backupCode: "" };
+    let signToken: typeof import("./signJwt").default;
+    let checkTotp: any;
+
+    beforeEach(async () => {
+      vi.stubEnv("CALENDSO_ENCRYPTION_KEY", "0123456789abcdef0123456789abcdef");
+      signToken = (await vi.importActual<typeof import("./signJwt")>("./signJwt")).default;
+      checkTotp = (await import("@calcom/lib/totp")).totpAuthenticatorCheck;
+      checkTotp.mockReturnValue(true);
+      const { symmetricDecrypt } = await import("@calcom/lib/crypto");
+      (symmetricDecrypt as any).mockImplementation((value: string) =>
+        value === "encrypted-codes" ? JSON.stringify(["abcde12345"]) : "x".repeat(32)
+      );
+      mockFindByEmailAndIncludeProfilesAndPassword.mockResolvedValue(googleUser());
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    });
+
+    it("logs in the user of the signed token, whatever email is sent along", async () => {
+      const totpToken = await signToken({ email: "test@example.com" });
+
+      const user = await authorizeCredentials({ ...credentials, email: "victim@example.com", totpToken });
+
+      expect(user).toMatchObject({ email: "test@example.com" });
+      expect(mockFindByEmailAndIncludeProfilesAndPassword).toHaveBeenCalledWith({
+        email: "test@example.com",
+      });
+      expect(verifyPassword).not.toHaveBeenCalled();
+    });
+
+    it("accepts a backup code instead of the 2FA code", async () => {
+      const totpToken = await signToken({ email: "test@example.com" });
+
+      await expect(
+        authorizeCredentials({ ...credentials, totpCode: "", backupCode: "abcde-12345", totpToken })
+      ).resolves.toMatchObject({ email: "test@example.com" });
+    });
+
+    it("still requires the second factor", async () => {
+      const totpToken = await signToken({ email: "test@example.com" });
+
+      await expect(authorizeCredentials({ ...credentials, totpCode: "", totpToken })).rejects.toThrow(
+        ErrorCode.SecondFactorRequired
+      );
+      checkTotp.mockReturnValue(false);
+      await expect(authorizeCredentials({ ...credentials, totpToken })).rejects.toThrow(
+        ErrorCode.IncorrectTwoFactorCode
+      );
+    });
+
+    it("still requires the password when the account has no 2FA", async () => {
+      mockFindByEmailAndIncludeProfilesAndPassword.mockResolvedValue({
+        ...googleUser(),
+        twoFactorEnabled: false,
+      });
+      const totpToken = await signToken({ email: "test@example.com" });
+
+      await expect(authorizeCredentials({ ...credentials, totpToken })).rejects.toThrow(
+        ErrorCode.IncorrectEmailPassword
+      );
+    });
+
+    it("rejects expired and forged tokens", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      const expired = await signToken({ email: "test@example.com" });
+      vi.setSystemTime(Date.now() + 11 * 60 * 1000);
+      await expect(authorizeCredentials({ ...credentials, totpToken: expired })).rejects.toThrow(
+        ErrorCode.TwoFactorLoginExpired
+      );
+
+      vi.stubEnv("CALENDSO_ENCRYPTION_KEY", "another-key-another-key-another-");
+      const forged = await signToken({ email: "test@example.com" });
+      vi.stubEnv("CALENDSO_ENCRYPTION_KEY", "0123456789abcdef0123456789abcdef");
+      await expect(authorizeCredentials({ ...credentials, totpToken: forged })).rejects.toThrow(
+        ErrorCode.TwoFactorLoginExpired
+      );
+      expect(mockFindByEmailAndIncludeProfilesAndPassword).not.toHaveBeenCalled();
     });
   });
 

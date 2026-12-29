@@ -373,6 +373,7 @@
   "logged_out": "Sesión Cerrada",
   "please_try_again_and_contact_us": "Por favor, inténtelo de nuevo y contáctenos si el problema persiste.",
   "incorrect_2fa_code": "Código de doble factor es incorrecto.",
+  "2fa_login_expired": "Pasó demasiado tiempo. Tocá «Volver» e ingresá de nuevo.",
   "no_account_exists": "No existe una cuenta que coincida con ese email.",
   "2fa_enabled_instructions": "Autenticación de doble factor activada. Introduzca el código de seis dígitos de su aplicación de autenticación.",
   "2fa_enter_six_digit_code": "Ingrese el código de seis dígitos de su aplicación de autenticación a continuación.",
