@@ -1,6 +1,6 @@
 # Deploying to a VPS (DonWeb Cloud Server)
 
-Runbook for putting saturno on a DonWeb Cloud Server with Docker, Caddy (automatic HTTPS) and the domain `sanjuanweb.us.kg`.
+Runbook for putting saturno on a DonWeb Cloud Server with Docker, Caddy (automatic HTTPS) and the domain `saturno.calistolabs.site`.
 
 The box never builds the app: the Next.js build needs ~6GB of RAM. Every push to `mercadopago` makes GitHub Actions build the image (`.github/workflows/saturno-image.yml`, ~30 min) and push it to `ghcr.io/marcosfacundoflores/saturno`; the VPS only pulls it.
 
@@ -32,7 +32,7 @@ Nothing to open by hand: the compose override only publishes 80 and 443 (3000 st
 
 ## 4. Point the domain at the box
 
-At your `sanjuanweb.us.kg` DNS provider, add an **A record** for the root (or a subdomain, e.g. `app.sanjuanweb.us.kg`) pointing to the VPS public IP. Caddy needs this to already resolve before it can issue a TLS certificate. If you use a different host, change it in `deploy/vps/Caddyfile` too.
+At the `calistolabs.site` DNS (DonWeb), add an **A record** for `saturno` pointing to the VPS public IP. Caddy needs this to already resolve before it can issue a TLS certificate. If you use a different host, change it in `deploy/vps/Caddyfile` too.
 
 ## 5. Get the repo and configure `.env`
 
@@ -47,9 +47,15 @@ echo "COMPOSE_FILE=docker-compose.yml:deploy/vps/docker-compose.override.yml" >>
 
 `COMPOSE_FILE` makes a plain `docker compose` always include the override. Without it, compose would pull the upstream cal.diy image, which has none of saturno's changes.
 
+If the box already runs another system behind a shared Caddy, two Caddys can't both hold 80/443. The production box does: its proxy lives in `/opt/nfc/proxy`, so there use this instead, and enable the `saturno.calistolabs.site` block in `/opt/nfc/proxy/Caddyfile`:
+
+```bash
+echo "COMPOSE_FILE=docker-compose.yml:deploy/vps/docker-compose.override.yml:/opt/nfc/proxy/saturno.yml" >> .env
+```
+
 Edit `.env`:
 
-- `NEXT_PUBLIC_WEBAPP_URL` / `NEXTAUTH_URL` → `https://sanjuanweb.us.kg` (whatever host you pointed above). The container swaps it in at startup.
+- `NEXT_PUBLIC_WEBAPP_URL` / `NEXTAUTH_URL` → `https://saturno.calistolabs.site` (whatever host you pointed above). The container swaps it in at startup.
 - Regenerate secrets (don't reuse the ones from your local `.env`):
 
   ```bash
@@ -61,8 +67,8 @@ Edit `.env`:
 
 - `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` → change from the docker-compose defaults.
 - `DATABASE_HOST` → `database:5432` (the in-compose Postgres service).
-- Google OAuth: in Google Cloud Console, set the redirect URIs to `https://sanjuanweb.us.kg/api/auth/callback/google` and `https://sanjuanweb.us.kg/api/integrations/googlecalendar/callback`, then paste the matching `GOOGLE_API_CREDENTIALS` JSON into `.env`.
-- MercadoPago: in the MercadoPago developer panel, set the webhook to `https://sanjuanweb.us.kg/api/integrations/mercadopago/webhook` (event: "Pagos") and the redirect URL to `https://sanjuanweb.us.kg/api/integrations/mercadopago/callback`. `NODE_ENV=production` is baked into the image, so MercadoPago uses live credentials automatically.
+- Google OAuth: in Google Cloud Console, set the redirect URIs to `https://saturno.calistolabs.site/api/auth/callback/google` and `https://saturno.calistolabs.site/api/integrations/googlecalendar/callback`, then paste the matching `GOOGLE_API_CREDENTIALS` JSON into `.env`.
+- MercadoPago: in the MercadoPago developer panel, set the webhook to `https://saturno.calistolabs.site/api/integrations/mercadopago/webhook` (event: "Pagos") and the redirect URL to `https://saturno.calistolabs.site/api/integrations/mercadopago/callback`. `NODE_ENV=production` is baked into the image, so MercadoPago uses live credentials automatically.
 - Real SMTP creds (`EMAIL_SERVER_HOST` etc.) so booking confirmations, reminders and seña notices actually go out.
 
 Other `NEXT_PUBLIC_*` values are baked in when CI builds the image, so changing them in this `.env` does nothing; change the build args in the workflow instead.
@@ -117,7 +123,7 @@ cd ~/saturno && git pull && docker compose up -d
 
 ## 10. Verify
 
-- `https://sanjuanweb.us.kg` loads over HTTPS with a valid cert.
+- `https://saturno.calistolabs.site` loads over HTTPS with a valid cert.
 - Sign in with Google works end to end.
 - A test MercadoPago payment goes through with live (not test) credentials.
 - `docker compose ps` shows all 4 services running.
