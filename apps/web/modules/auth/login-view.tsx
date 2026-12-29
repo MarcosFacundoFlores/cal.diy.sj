@@ -9,10 +9,10 @@ import { useCompatSearchParams } from "@calcom/lib/hooks/useCompatSearchParams";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { Alert } from "@calcom/ui/components/alert";
 import { Icon } from "@calcom/ui/components/icon";
+import AddToHomescreen from "@calcom/web/components/AddToHomescreen";
+import BackupCode from "@calcom/web/components/auth/BackupCode";
+import TwoFactor from "@calcom/web/components/auth/TwoFactor";
 import { LastUsed, useLastUsed } from "@calcom/web/modules/auth/hooks/useLastUsed";
-import AddToHomescreen from "@components/AddToHomescreen";
-import BackupCode from "@components/auth/BackupCode";
-import TwoFactor from "@components/auth/TwoFactor";
 import { Button } from "@coss/ui/components/button";
 import { Field, FieldLabel } from "@coss/ui/components/field";
 import { Input } from "@coss/ui/components/input";
@@ -108,18 +108,23 @@ export default function Login({
   const { t } = useLocale();
   const router = useRouter();
   const formSchema = z
-    .object({
-      email: z
-        .string()
-        .min(1, `${t("error_required_field")}`)
-        .regex(emailRegex, `${t("enter_valid_email")}`),
-      ...(totpEmail ? {} : { password: z.string().min(1, `${t("error_required_field")}`) }),
-    })
+    .object(
+      // With totpEmail the identity provider already checked who they are: only the 2FA code is on screen
+      totpEmail
+        ? {}
+        : {
+            email: z
+              .string()
+              .min(1, `${t("error_required_field")}`)
+              .regex(emailRegex, `${t("enter_valid_email")}`),
+            password: z.string().min(1, `${t("error_required_field")}`),
+          }
+    )
     // Passthrough other fields like totpCode
     .passthrough();
   const methods = useForm<LoginValues>({ resolver: zodResolver(formSchema) });
   const { register, formState } = methods;
-  const [twoFactorRequired, setTwoFactorRequired] = useState(!!totpEmail || false);
+  const [twoFactorRequired, setTwoFactorRequired] = useState(!!totpEmail);
   const [twoFactorLostAccess, setTwoFactorLostAccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [lastUsed, setLastUsed] = useLastUsed();
@@ -130,6 +135,7 @@ export default function Login({
     // Don't leak information about whether an email is registered or not
     [ErrorCode.IncorrectEmailPassword]: t("incorrect_email_password"),
     [ErrorCode.IncorrectTwoFactorCode]: `${t("incorrect_2fa_code")} ${t("please_try_again")}`,
+    [ErrorCode.TwoFactorLoginExpired]: t("2fa_login_expired"),
     [ErrorCode.InternalServerError]: `${t("something_went_wrong")} ${t("please_try_again_and_contact_us")}`,
     [ErrorCode.ThirdPartyIdentityProviderEnabled]: t("account_created_with_identity_provider"),
   };
@@ -152,13 +158,14 @@ export default function Login({
     // telemetry.event(telemetryEventTypes.login, collectPageParameters());
     const res = await signIn<"credentials">("credentials", {
       ...values,
+      ...(totpEmail && { totpToken: searchParams?.get("totp") }),
       callbackUrl,
       redirect: false,
     });
     if (!res) setErrorMessage(errorMessages[ErrorCode.InternalServerError]);
     // we're logged in! let's do a hard refresh to the desired url
     else if (!res.error) {
-      setLastUsed("credentials");
+      if (!totpEmail) setLastUsed("credentials");
       router.push(callbackUrl);
     } else if (res.error === ErrorCode.SecondFactorRequired) setTwoFactorRequired(true);
     else if (res.error === ErrorCode.IncorrectBackupCode) setErrorMessage(t("incorrect_backup_code"));
@@ -249,7 +256,7 @@ export default function Login({
                     <Input
                       id="email"
                       type="email"
-                      defaultValue={totpEmail || (searchParams?.get("email") as string)}
+                      defaultValue={searchParams?.get("email") as string}
                       autoComplete="email"
                       {...register("email")}
                     />
@@ -318,43 +325,33 @@ export default function Login({
             {/* Two Factor Footer */}
             {twoFactorRequired && (
               <div className="mt-4 flex justify-center gap-4">
-                {!totpEmail ? (
-                  <>
-                    <Button
-                      variant="ghost"
-                      onClick={() => {
-                        if (twoFactorLostAccess) {
-                          setTwoFactorLostAccess(false);
-                          methods.setValue("backupCode", "");
-                        } else {
-                          setTwoFactorRequired(false);
-                          methods.setValue("totpCode", "");
-                        }
-                        setErrorMessage(null);
-                      }}>
-                      <Icon name="arrow-left" className="mr-2 size-4" />
-                      {t("go_back")}
-                    </Button>
-                    {!twoFactorLostAccess && (
-                      <Button
-                        variant="ghost"
-                        onClick={() => {
-                          setTwoFactorLostAccess(true);
-                          setErrorMessage(null);
-                          methods.setValue("totpCode", "");
-                        }}>
-                        <Icon name="lock" className="mr-2 size-4" />
-                        {t("lost_access")}
-                      </Button>
-                    )}
-                  </>
-                ) : (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    if (twoFactorLostAccess) {
+                      setTwoFactorLostAccess(false);
+                      methods.setValue("backupCode", "");
+                    } else if (totpEmail) {
+                      window.location.replace("/auth/login");
+                    } else {
+                      setTwoFactorRequired(false);
+                      methods.setValue("totpCode", "");
+                    }
+                    setErrorMessage(null);
+                  }}>
+                  <Icon name="arrow-left" className="mr-2 size-4" />
+                  {t("go_back")}
+                </Button>
+                {!twoFactorLostAccess && (
                   <Button
                     variant="ghost"
                     onClick={() => {
-                      window.location.replace("/");
+                      setTwoFactorLostAccess(true);
+                      setErrorMessage(null);
+                      methods.setValue("totpCode", "");
                     }}>
-                    {t("cancel")}
+                    <Icon name="lock" className="mr-2 size-4" />
+                    {t("lost_access")}
                   </Button>
                 )}
               </div>

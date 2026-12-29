@@ -149,7 +149,9 @@ const checkIfUserShouldBelongToOrg = async (idP: IdentityProvider, email: string
  * Extracted for testability
  */
 export async function authorizeCredentials(
-  credentials: Record<"email" | "password" | "totpCode" | "backupCode", string> | undefined
+  credentials:
+    | (Record<"email" | "password" | "totpCode" | "backupCode", string> & { totpToken?: string })
+    | undefined
 ): Promise<User | null> {
   log.debug("CredentialsProvider:credentials:authorize", safeStringify({ credentials }));
   if (!credentials) {
@@ -157,9 +159,19 @@ export async function authorizeCredentials(
     throw new Error(ErrorCode.InternalServerError);
   }
 
+  let identityProviderEmail: string | null = null;
+  if (credentials.totpToken) {
+    try {
+      const { verifyTotpLoginToken } = await import("./signJwt");
+      identityProviderEmail = await verifyTotpLoginToken(credentials.totpToken);
+    } catch {
+      throw new Error(ErrorCode.TwoFactorLoginExpired);
+    }
+  }
+
   const userRepo = new UserRepository(prisma);
   const user = await userRepo.findByEmailAndIncludeProfilesAndPassword({
-    email: credentials.email,
+    email: identityProviderEmail ?? credentials.email,
   });
   // Don't leak information about it being username or password that is invalid
   if (!user) {
@@ -175,15 +187,19 @@ export async function authorizeCredentials(
     identifier: hashEmail(user.email),
   });
 
-  // Users without a password must use their identity provider (Google/SAML) to login
-  if (!user.password?.hash) {
-    throw new Error(ErrorCode.IncorrectEmailPassword);
-  }
+  // The signed token stands in for the password only, never for the second factor checked below
+  const isVerifiedByIdentityProvider = !!identityProviderEmail && user.twoFactorEnabled;
+  if (!isVerifiedByIdentityProvider) {
+    // Users without a password must use their identity provider (Google/SAML) to login
+    if (!user.password?.hash) {
+      throw new Error(ErrorCode.IncorrectEmailPassword);
+    }
 
-  // Always verify password for users who have one
-  const isCorrectPassword = await verifyPassword(credentials.password, user.password.hash);
-  if (!isCorrectPassword) {
-    throw new Error(ErrorCode.IncorrectEmailPassword);
+    // Always verify password for users who have one
+    const isCorrectPassword = await verifyPassword(credentials.password, user.password.hash);
+    if (!isCorrectPassword) {
+      throw new Error(ErrorCode.IncorrectEmailPassword);
+    }
   }
 
   if (user.twoFactorEnabled && credentials.backupCode) {
@@ -958,7 +974,7 @@ export const getOptions = ({
           if (!userWithNewEmail) {
             await prisma.user.update({ where: { id: existingUser.id }, data: { email: user.email } });
             if (existingUser.twoFactorEnabled) {
-              return loginWithTotp(existingUser.email);
+              return loginWithTotp(user.email);
             } else {
               return true;
             }
