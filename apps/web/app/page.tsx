@@ -3,14 +3,26 @@ import { redirect } from "next/navigation";
 
 import { checkOnboardingRedirect } from "@calcom/features/auth/lib/onboardingUtils";
 import { getServerSession } from "@calcom/features/auth/lib/getServerSession";
+import { APP_NAME } from "@calcom/lib/constants";
 
 import { buildLegacyRequest } from "@lib/buildLegacyCtx";
+import { _generateMetadata, getTranslate } from "app/_utils";
+import { HomePage } from "~/public/HomePage";
 
-const RedirectPage = async () => {
+export const generateMetadata = async () =>
+  await _generateMetadata(
+    (t) => t("home_title"),
+    (t) => t("home_description", { appName: APP_NAME }),
+    undefined,
+    undefined,
+    "/"
+  );
+
+const RootPage = async () => {
   const session = await getServerSession({ req: buildLegacyRequest(await headers(), await cookies()) });
 
   if (!session?.user?.id) {
-    redirect("/auth/login");
+    return <HomePage t={await getTranslate()} />;
   }
 
   // Check if user needs onboarding and redirect before going to event-types
@@ -26,4 +38,4 @@ const RedirectPage = async () => {
   redirect("/event-types");
 };
 
-export default RedirectPage;
+export default RootPage;
